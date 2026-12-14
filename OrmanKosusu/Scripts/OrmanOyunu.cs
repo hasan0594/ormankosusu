@@ -1953,7 +1953,7 @@ public partial class OrmanOyunu : MonoBehaviour
     // ---------------------------------------------------------------- Ali Baba'nın eşi Medine
     enum MedineDurum { Gizli, Bekliyor, Geliyor, Kiziyor }
     MedineDurum medineDurum = MedineDurum.Gizli;
-    Transform medine, mModel, mBasKemik, mSagKol, mSolKol;
+    Transform medine, mModel, mBasKemik, mSagKol, mSolKol, mSagDirsek, mSagEl;
     Animator mAnim;
     float medineX, medineZ, medineBasla, medineGeldi;
     string medineSoz = "";
@@ -1984,6 +1984,8 @@ public partial class OrmanOyunu : MonoBehaviour
         mBasKemik = KemikBul(k, mAnim, HumanBodyBones.Head, "Head");
         mSagKol = KemikBul(k, mAnim, HumanBodyBones.RightUpperArm, "RightArm");
         mSolKol = KemikBul(k, mAnim, HumanBodyBones.LeftUpperArm, "LeftArm");
+        mSagDirsek = KemikBul(k, mAnim, HumanBodyBones.RightLowerArm, "RightForeArm");   // kodlar_88
+        mSagEl = KemikBul(k, mAnim, HumanBodyBones.RightHand, "RightHand");
         medine.gameObject.SetActive(false);
     }
 
@@ -2040,21 +2042,35 @@ public partial class OrmanOyunu : MonoBehaviour
     }
 
     // Kızma animasyonu yoksa: sağ kolunu kaldırıp parmak sallar, başını iki yana sallar
+    // kodlar_88: kol artık "şu kadar döndür" ile değil "şu yöne bak" ile yönlendirilir.
+    // Eskiden modelin kemik yönüne göre kol bazen geriye kıvrılıyordu.
     void MedineKodlaKiz()
     {
         if (medine == null || medineDurum != MedineDurum.Kiziyor) return;
         float t = Time.time;
-        Vector3 sag = mModel.right, ileri = mModel.forward;
+        Vector3 sag = mModel.right, ileri = mModel.forward, yukari = Vector3.up;
         if (medineTebrik)
         {
-            // sevinçle kolunu kaldırıp sallar
-            if (mSagKol != null) mSagKol.rotation = Quaternion.AngleAxis(Mathf.Sin(t * 9f) * 25f, ileri) * Quaternion.AngleAxis(-150f, sag) * mSagKol.rotation;
+            // sevinçle kolunu havaya kaldırıp sallar
+            KemikYonlendir(mSagKol, mSagDirsek, yukari * 1f + sag * 0.35f + ileri * 0.15f);
+            KemikYonlendir(mSagDirsek, mSagEl, yukari * 1f + sag * (0.15f + Mathf.Sin(t * 9f) * 0.45f) + ileri * 0.1f);
             if (mBasKemik != null) mBasKemik.rotation = Quaternion.AngleAxis(Mathf.Sin(t * 4f) * 6f, ileri) * mBasKemik.rotation;
             return;
         }
         if (ayar.medineKizmaVar) return;
-        if (mSagKol != null) mSagKol.rotation = Quaternion.AngleAxis(-95f + Mathf.Sin(t * 10f) * 18f, sag) * Quaternion.AngleAxis(-20f, ileri) * mSagKol.rotation;
+        // üst kol öne ve biraz yukarı (Ali Baba'ya doğru), ön kol yukarı; işaret parmağı sallar gibi el sağa sola gider
+        KemikYonlendir(mSagKol, mSagDirsek, ileri * 0.8f + yukari * 0.15f + sag * 0.25f);
+        KemikYonlendir(mSagDirsek, mSagEl, ileri * 0.35f + yukari * 1f + sag * (Mathf.Sin(t * 10f) * 0.35f));
         if (mBasKemik != null) mBasKemik.rotation = Quaternion.AngleAxis(Mathf.Sin(t * 7f) * 12f, Vector3.up) * mBasKemik.rotation;
+    }
+
+    // kemiği (ust) döndürerek, ondan sonraki kemiğe (alt) giden yönü istenen yöne çevirir
+    static void KemikYonlendir(Transform ust, Transform alt, Vector3 hedefYon)
+    {
+        if (ust == null || alt == null || hedefYon.sqrMagnitude < 0.0001f) return;
+        Vector3 simdi = alt.position - ust.position;
+        if (simdi.sqrMagnitude < 0.000001f) return;
+        ust.rotation = Quaternion.FromToRotation(simdi.normalized, hedefYon.normalized) * ust.rotation;
     }
 
     void MedineBalonu()
@@ -2210,6 +2226,8 @@ public partial class OrmanOyunu : MonoBehaviour
     void Ciz(float dt)
     {
         bekci.position = new Vector3(px, py, pz);
+        if (VagondaMi && (durum == Durum.Oyun || durum == Durum.Duraklat || durum == Durum.DevamSor || durum == Durum.Bitti))
+            bekci.position += Vector3.up * VAGON_TABAN;   // kodlar_88: vagonun içinde, tabanın üstünde durur
         GencGovde(dt);   // takla, burgu, kutlama zıplaması
         bool kayiyor = kayma > 0 && py < 0.1f;
         // kodlar_44: kaykaydayken karakter koşmaz; kaykayın üstünde yan durur, virajlarda yatar
@@ -2824,7 +2842,7 @@ public partial class OrmanOyunu : MonoBehaviour
                 else if (bitisKuruldu && Time.time - hedefMesajZaman < 2.5f)
                 {
                     string m = "HEDEF TAMAM! BİTİŞ KAPISINA KOŞ!";
-                    Kenarli(new Rect(0, H * 0.22f, W, 50 * k), m, Sigdir(uy, m, W), new Color(0.6f, 1f, 0.5f), KOYU, 3f * k);
+                    Kenarli(new Rect(0, H * 0.22f, W, 50 * k), m, Sigdir(uy, m, W), Color.white, KOYU, 3.5f * k);   // kodlar_88: beyaz
                 }
                 // etap başında büyük başlık
                 float gec = Time.time - etapBaslangic;
@@ -2833,11 +2851,11 @@ public partial class OrmanOyunu : MonoBehaviour
                     var eski = GUI.color;
                     GUI.color = new Color(1, 1, 1, Mathf.Clamp01((2.6f - gec) * 2f));
                     var bb = new GUIStyle(baslik) { fontSize = Mathf.RoundToInt(64 * k) };
-                    Kenarli(new Rect(0, H * 0.28f, W, 80 * k), "ETAP " + (etapNo + 1), Sigdir(bb, "ETAP " + (etapNo + 1), W), SARI, KAHVE, 4f * k);
+                    Kenarli(new Rect(0, H * 0.28f, W, 80 * k), "ETAP " + (etapNo + 1), Sigdir(bb, "ETAP " + (etapNo + 1), W), Color.white, KOYU, 4.5f * k);   // kodlar_88: beyaz
                     var ab = new GUIStyle(yazi) { fontSize = Mathf.RoundToInt(36 * k) };
-                    Kenarli(new Rect(0, H * 0.28f + 78 * k, W, 50 * k), AktifEtap.ad.ToUpper(), Sigdir(ab, AktifEtap.ad.ToUpper(), W), Color.white, KOYU, 3f * k);
+                    Kenarli(new Rect(0, H * 0.28f + 78 * k, W, 50 * k), AktifEtap.ad.ToUpper(), Sigdir(ab, AktifEtap.ad.ToUpper(), W), Color.white, KOYU, 3.5f * k);
                     string hd = "HEDEF: " + AktifEtap.hedefPara + " PARA";
-                    Kenarli(new Rect(0, H * 0.28f + 132 * k, W, 46 * k), hd, Sigdir(ab, hd, W), SARI, KAHVE, 3f * k);
+                    Kenarli(new Rect(0, H * 0.28f + 132 * k, W, 46 * k), hd, Sigdir(ab, hd, W), Color.white, KOYU, 3.5f * k);
                     GUI.color = eski;
                 }
             }

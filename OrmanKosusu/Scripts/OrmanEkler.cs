@@ -1295,7 +1295,7 @@ public partial class OrmanOyunu
             var d = duyurular[i];
             float g = simdi - d.zaman;
             float olcek = Mathf.Clamp01(g * 6f);
-            float alfa = Mathf.Clamp01((omur - g) * 2f) * (oyunda ? 0.85f : 1f);
+            float alfa = Mathf.Clamp01((omur - g) * 2f);   // kodlar_88: soluk durmasın
             var eski = GUI.color;
             GUI.color = new Color(1, 1, 1, alfa);
             var s = Sigdir(st, d.metin, W * (oyunda ? 0.6f : 0.9f));
@@ -1303,8 +1303,10 @@ public partial class OrmanOyunu
             Vector2 boy = s.CalcSize(new GUIContent(d.metin));
             float yuk = (oyunda ? 38 : 56) * k;
             var r = new Rect((W - boy.x) / 2 - 18 * k, y, boy.x + 36 * k, yuk);
-            if (oyunda) DuzKutu(r, new Color(0.02f, 0.12f, 0.18f, 0.6f)); else GUI.Box(r, GUIContent.none, hap);
-            Kenarli(r, d.metin, s, d.renk, KOYU, (oyunda ? 1.8f : 2.5f) * k);
+            if (oyunda) DuzKutu(r, new Color(0.02f, 0.10f, 0.15f, 0.82f)); else GUI.Box(r, GUIContent.none, hap);
+            // kodlar_88: yazı her zaman BEYAZ (renkli yazılar zeminde boğuluyordu); duyurunun rengi alttaki ince şeritte görünür
+            DuzKutu(new Rect(r.x + 10 * k, r.yMax - 5 * k, r.width - 20 * k, 3 * k), d.renk);
+            Kenarli(r, d.metin, s, Color.white, new Color(0.01f, 0.06f, 0.09f), (oyunda ? 2.2f : 2.8f) * k);
             GUI.color = eski;
             y += yuk + 6 * k;
         }

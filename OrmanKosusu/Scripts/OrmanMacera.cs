@@ -494,6 +494,8 @@ public partial class OrmanOyunu
         Golgesiz(Parca(PrimitiveType.Sphere, t, new Vector3(0, 1.0f, 0.1f), Vector3.one * 0.18f, mFener));
     }
 
+    const float VAGON_TABAN = 0.36f;   // kodlar_88: vagonun taban üstü; binen kişi bu yüksekliğe çıkar (ayakları vagonun altından görünmesin)
+
     void VagonYap()
     {
         vagon = VagonGovdesi("MadenVagonu", out vagonTeker);
@@ -563,8 +565,9 @@ public partial class OrmanOyunu
                 Parca(PrimitiveType.Cube, k, new Vector3(y * 3.2f, (halatY + 0.6f) / 2f, z), new Vector3(0.45f, halatY + 0.6f, 0.45f), mKabuk);
             Parca(PrimitiveType.Cube, k, new Vector3(0, halatY + 0.5f, z), new Vector3(7f, 0.4f, 0.5f), mKabuk);
         }
+        // kodlar_88: halat çok inceydi (5 cm), uzakta ekranda kesik kesik görünüyordu; 12 cm yapıldı
         for (int s = -1; s <= 1; s++)
-            Golgesiz(Parca(PrimitiveType.Cylinder, k, new Vector3(s * SERIT, halatY, orta), new Vector3(0.05f, uzun / 2f - rampa + 0.3f, 0.05f), mKablo, new Vector3(90, 0, 0)));
+            Golgesiz(Parca(PrimitiveType.Cylinder, k, new Vector3(s * SERIT, halatY, orta), new Vector3(0.12f, uzun / 2f - rampa + 0.3f, 0.12f), mKablo, new Vector3(90, 0, 0)));
     }
 
     void TeleferikSirasi(float z)
@@ -720,7 +723,7 @@ public partial class OrmanOyunu
         ormanciX = Mathf.Lerp(ormanciX, yanSerit * SERIT, Mathf.Min(1f, dt * 3f));
         ormanciZ = Mathf.Lerp(ormanciZ, pz - arka, Mathf.Min(1f, dt * 4f));
         if (arka > 28f) { AliBabaMaceraBitir(true); return; }
-        float y = halatta ? TeleferikZemin(ormanciZ) : 0f;
+        float y = halatta ? TeleferikZemin(ormanciZ) : VAGON_TABAN;   // kodlar_88: vagonun tabanında durur
         ormanci.position = new Vector3(ormanciX, y, ormanciZ);
         oModel.localRotation = Quaternion.Slerp(oModel.localRotation, Quaternion.identity, Mathf.Min(1f, dt * 8f));
         oModel.localPosition = Vector3.zero;
