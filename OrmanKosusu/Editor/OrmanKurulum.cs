@@ -1019,6 +1019,146 @@ public static class OrmanKurulum
         }
     }
 
+
+    // kodlar_93: tek tıkla FLAŞ PAKETİ. Bilgisayar oyununu yapar, yanına kurulum dosyalarını koyar:
+    // Masaüstü\OrmanKosusu_FLAS  ->  bu klasörün tamamı flaşa kopyalanır, başka bilgisayarda 1_BILGISAYARA_KUR.bat
+    [MenuItem("Orman Koşusu/Flaş İçin Kurulum Paketi Yap (bilgisayar oyunu)", priority = 6)]
+    public static void FlasPaketiYap()
+    {
+        if (!File.Exists(SAHNE))
+        {
+            EditorUtility.DisplayDialog("Orman Koşusu", "Önce 'Orman Koşusu > Kurulumu Yap' komutunu çalıştırın.", "Tamam");
+            return;
+        }
+        if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64))
+        {
+            EditorUtility.DisplayDialog("Orman Koşusu",
+                "Bu Unity'de Windows yapma parçası kurulu değil.\n\n" +
+                "Unity Hub > Installs > Unity 6.3'ün yanındaki dişli > Add modules > 'Windows Build Support (Mono)' işaretleyip kurun.", "Tamam");
+            return;
+        }
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        BilgisayarAyarlari();
+        PlayerSettings.productName = "Orman Koşusu";
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+        IkonAyarla();
+        AssetDatabase.SaveAssets();
+
+        string masaustu = System.Environment.GetFolderPath(System.Environment.SpecialFolder.DesktopDirectory);
+        if (string.IsNullOrEmpty(masaustu)) masaustu = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+        string klasor = Path.Combine(masaustu, "OrmanKosusu_FLAS");
+        string oyun = Path.Combine(klasor, "OYUN");
+        try { if (Directory.Exists(klasor)) Directory.Delete(klasor, true); }
+        catch (System.Exception e)
+        {
+            EditorUtility.DisplayDialog("Orman Koşusu", "Masaüstündeki eski OrmanKosusu_FLAS klasörü silinemedi (oyun açık olabilir). Kapatıp tekrar deneyin.\n\n" + e.Message, "Tamam");
+            return;
+        }
+        Directory.CreateDirectory(oyun);
+
+        var rapor = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = new[] { SAHNE },
+            locationPathName = Path.Combine(oyun, "OrmanKosusu.exe"),
+            target = BuildTarget.StandaloneWindows64,
+            targetGroup = BuildTargetGroup.Standalone,
+            options = BuildOptions.None
+        });
+        var ozet = rapor.summary;
+        if (ozet.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+        {
+            EditorUtility.DisplayDialog("Orman Koşusu",
+                "Bilgisayar oyunu yapılamadı (" + ozet.result + ", " + ozet.totalErrors + " hata).\n\n" +
+                "Unity'nin alttaki Console penceresindeki ilk kırmızı yazının ekran görüntüsünü Claude'a gönderin.", "Tamam");
+            return;
+        }
+        // oyuncuya gerekmeyen hata ayıklama klasörleri
+        foreach (var d in Directory.GetDirectories(oyun))
+            if (Path.GetFileName(d).Contains("DoNotShip")) { try { Directory.Delete(d, true); } catch { } }
+        // kurulum dosyaları
+        var utf8 = new System.Text.UTF8Encoding(false);
+        foreach (var kv in FLAS_DOSYALARI)
+        {
+            string icerik = kv.Value.Replace("\r\n", "\n").Replace("\n", "\r\n");
+            File.WriteAllText(Path.Combine(klasor, kv.Key), icerik, kv.Key.EndsWith(".txt") ? new System.Text.UTF8Encoding(true) : utf8);
+        }
+        EditorUtility.RevealInFinder(Path.Combine(klasor, "OKU.txt"));
+        EditorUtility.DisplayDialog("Orman Koşusu",
+            "Flaş paketi hazır!\n\n" + klasor + "\n\n" +
+            "1) Bu klasörün TAMAMINI flaşa kopyalayın.\n" +
+            "2) Başka bilgisayarda flaştaki 1_BILGISAYARA_KUR.bat dosyasına çift tıklayın.\n" +
+            "   Oyun C:\\Oyunlar\\OrmanKosusu_Oyun klasörüne kurulur, masaüstüne simge konur.\n\n" +
+            "Telefon APK'sı yapacağınız zaman 'Telefon APK Yap' kendisi Android'e geçer.", "Tamam");
+    }
+
+    static readonly Dictionary<string, string> FLAS_DOSYALARI = new Dictionary<string, string>
+    {
+        { "1_BILGISAYARA_KUR.bat", @"@echo off
+chcp 65001 >nul
+setlocal
+set ""KAYNAK=%~dp0OYUN""
+set ""HEDEF=C:\Oyunlar\OrmanKosusu_Oyun""
+if not exist ""%KAYNAK%\OrmanKosusu.exe"" (
+  echo HATA: OYUN klasorunde OrmanKosusu.exe bulunamadi.
+  pause
+  exit /b 1
+)
+echo.
+echo  ORMAN KOSUSU kuruluyor...  ^(%HEDEF%^)
+echo.
+taskkill /im OrmanKosusu.exe /f >nul 2>&1
+if not exist ""C:\Oyunlar"" mkdir ""C:\Oyunlar""
+robocopy ""%KAYNAK%"" ""%HEDEF%"" /MIR /R:1 /W:1 /NFL /NDL /NJH /NJS /NP >nul
+if errorlevel 8 (
+  echo HATA: dosyalar kopyalanamadi. Bilgisayari yeniden baslatip tekrar deneyin.
+  pause
+  exit /b 1
+)
+powershell -NoProfile -ExecutionPolicy Bypass -Command ""$w = New-Object -ComObject WScript.Shell; $exe = '%HEDEF%\OrmanKosusu.exe'; foreach ($k in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) { $s = $w.CreateShortcut((Join-Path $k 'Orman Kosusu.lnk')); $s.TargetPath = (Join-Path $env:WINDIR 'explorer.exe'); $s.Arguments = $exe; $s.IconLocation = $exe + ',0'; $s.WorkingDirectory = '%HEDEF%'; $s.Save() }""
+echo  KURULUM TAMAM!
+echo  Masaustundeki ""Orman Kosusu"" simgesine cift tiklayarak oynayin.
+echo.
+pause
+" },
+        { "2_FLASTAN_OYNA.bat", @"@echo off
+start """" ""%~dp0OYUN\OrmanKosusu.exe""
+" },
+        { "3_ACILMIYORSA_ONAR.bat", @"@echo off
+chcp 65001 >nul
+echo Ekran ayarlari sifirlaniyor, oyun normal pencerede aciliyor...
+powershell -NoProfile -ExecutionPolicy Bypass -Command ""Get-ChildItem 'HKCU:\Software\OrmanKosusu','HKCU:\Software\DefaultCompany' -ErrorAction SilentlyContinue | ForEach-Object { $p = $_.PSPath; (Get-Item $p).Property | Where-Object { $_ -like 'Screenmanager*' } | ForEach-Object { Remove-ItemProperty -Path $p -Name $_ -ErrorAction SilentlyContinue } }""
+set ""EXE=C:\Oyunlar\OrmanKosusu_Oyun\OrmanKosusu.exe""
+if not exist ""%EXE%"" set ""EXE=%~dp0OYUN\OrmanKosusu.exe""
+start """" ""%EXE%"" -screen-fullscreen 0 -screen-width 1280 -screen-height 720
+" },
+        { "4_KALDIR.bat", @"@echo off
+chcp 65001 >nul
+echo Orman Kosusu bu bilgisayardan kaldiriliyor (oyun kayitlari silinmez)...
+taskkill /im OrmanKosusu.exe /f >nul 2>&1
+if exist ""C:\Oyunlar\OrmanKosusu_Oyun"" rmdir /s /q ""C:\Oyunlar\OrmanKosusu_Oyun""
+powershell -NoProfile -ExecutionPolicy Bypass -Command ""foreach ($k in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) { Remove-Item (Join-Path $k 'Orman Kosusu.lnk') -ErrorAction SilentlyContinue }""
+echo Kaldirildi.
+pause
+" },
+        { "OKU.txt", @"ORMAN KOŞUSU - FLAŞ KURULUM PAKETİ
+
+Bu klasörün TAMAMINI flaşa kopyalayın (OYUN klasörü dahil).
+
+Başka bir bilgisayara kurmak için:
+  1_BILGISAYARA_KUR.bat   -> çift tıklayın. Oyun C:\Oyunlar\OrmanKosusu_Oyun klasörüne kurulur,
+                             masaüstüne ve Başlat menüsüne ""Orman Kosusu"" simgesi konur.
+Kurmadan oynamak için:
+  2_FLASTAN_OYNA.bat      -> oyun doğrudan flaştan açılır (biraz yavaş olabilir).
+Oyun açılmazsa / siyah ekranda kalırsa:
+  3_ACILMIYORSA_ONAR.bat  -> ekran ayarlarını sıfırlar, oyunu normal pencerede açar.
+Kaldırmak için:
+  4_KALDIR.bat            -> oyunu ve simgeleri siler (oyun kayıtları kalır).
+
+Windows ""Bilgisayarınız korundu"" derse: ""Ek bilgi"" > ""Yine de çalıştır"".
+Her bilgisayarın oyun kaydı (para, etaplar) kendine aittir.
+" },
+    };
+
     // Uygulama simgesi: Assets/OrmanKosusu/Ikon/OrmanKosusu_ikon.png (telefonda ve bilgisayarda)
     // kodlar_87: Android'in Adaptive / Round / Legacy simgeleri de ayrıca doldurulur. Simge bulunursa true döner.
     static bool IkonAyarla()
