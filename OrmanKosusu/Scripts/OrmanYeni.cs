@@ -736,6 +736,8 @@ public partial class OrmanOyunu
     // Açılışta ya da oyunda bir hata olursa sol üstte kırmızı kutuda yazılır.
     string hataYazisi = "";
     int hataSayisi;
+    float hataZaman = -100f;
+    bool acilisHatasi;   // açılış hatası kalıcı; oyun sırasındaki hatalar 10 sn sonra / dokununca kapanır
     void OnEnable() { Application.logMessageReceived += HataYakala; }
     void OnDisable() { Application.logMessageReceived -= HataYakala; }
     void HataYakala(string mesaj, string iz, LogType tur)
@@ -746,6 +748,7 @@ public partial class OrmanOyunu
         hataSayisi++;
         string ilkSatirlar = string.Join("\n", (iz ?? "").Split('\n').Take(4));
         hataYazisi += "HATA " + hataSayisi + ": " + mesaj + "\n" + ilkSatirlar + "\n";
+        hataZaman = Time.unscaledTime;
     }
     void BaslatmaHatasi(System.Exception e)
     {
@@ -760,11 +763,19 @@ public partial class OrmanOyunu
         }
         hataYazisi = "OYUN AÇILAMADI (sürüm " + Application.version + ")\n" + e.GetType().Name + ": " + e.Message + "\n" +
                      string.Join("\n", (e.StackTrace ?? "").Split('\n').Take(6)) + "\n\n" + hataYazisi;
+        acilisHatasi = true;
         enabled = true;
     }
     void HataCiz()
     {
         if (string.IsNullOrEmpty(hataYazisi)) return;
+        if (!acilisHatasi)
+        {
+            // oyun sırasındaki hata: 10 saniye görünür, dokununca hemen kapanır (oyunu kapatmasın)
+            var e = Event.current;
+            if (Time.unscaledTime - hataZaman > 10f || (e != null && e.type == EventType.MouseDown && e.mousePosition.y < Screen.height * 0.6f))
+            { hataYazisi = ""; return; }
+        }
         var st = new GUIStyle(GUI.skin.label) { fontSize = Mathf.Max(14, Screen.height / 55), wordWrap = true };
         st.normal.textColor = Color.white;
         var r = new Rect(10, 10, Screen.width - 20, Screen.height * 0.6f);
@@ -772,7 +783,7 @@ public partial class OrmanOyunu
         GUI.color = new Color(0.55f, 0.05f, 0.05f, 0.9f);
         GUI.DrawTexture(r, Texture2D.whiteTexture);
         GUI.color = eski;
-        GUI.Label(new Rect(r.x + 10, r.y + 8, r.width - 20, r.height - 16), hataYazisi + "\nBu ekranın görüntüsünü Claude'a gönderin.", st);
+        GUI.Label(new Rect(r.x + 10, r.y + 8, r.width - 20, r.height - 16), hataYazisi + "\nBu ekranın görüntüsünü Claude'a gönderin." + (acilisHatasi ? "" : "  (Kapatmak için dokunun)"), st);
     }
 
     Vector2 ayarKaydir;

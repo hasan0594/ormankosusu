@@ -1,0 +1,5 @@
+<!-- kodlar_90: telefon APK'sı küçültülürken fizik parçası (SphereCollider, BoxCollider...) çıkarılmasın.
+     Oyun nesneleri GameObject.CreatePrimitive ile yapılıyor ve Unity bunlara çarpışma kutusu ekliyor. -->
+<linker>
+  <assembly fullname="UnityEngine.PhysicsModule" preserve="all" />
+</linker>

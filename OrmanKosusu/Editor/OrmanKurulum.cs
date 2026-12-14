@@ -981,6 +981,7 @@ public static class OrmanKurulum
         TelefonAyarlari();
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;   // kodlar_87: 64 ve 32 bit telefonlar
+        PlayerSettings.stripEngineCode = false;   // kodlar_90: motor parçaları (fizik vb.) APK'dan çıkarılmasın; telefonda 'SphereCollider doesn't exist' hatası veriyordu
         EditorUserBuildSettings.buildAppBundle = false;
         AssetDatabase.SaveAssets();
 
