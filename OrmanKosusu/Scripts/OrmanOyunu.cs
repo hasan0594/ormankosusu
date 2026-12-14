@@ -72,7 +72,14 @@ public partial class OrmanOyunu : MonoBehaviour
     bool dokunuyor;
 
     // ---------------------------------------------------------------- kurulum
+    // kodlar_89: açılışta bir hata olursa ekran siyah kalmasın; hata ekrana yazılır (ekran görüntüsü alınıp Claude'a gönderilir)
     void Start()
+    {
+        try { BaslatIc(); }
+        catch (System.Exception e) { BaslatmaHatasi(e); }
+    }
+
+    void BaslatIc()
     {
         Application.targetFrameRate = 60;
         if (ayar == null) ayar = Resources.Load<OrmanAyarlar>("OrmanAyarlar");

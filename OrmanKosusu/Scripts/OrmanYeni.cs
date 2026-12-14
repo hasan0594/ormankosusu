@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -38,7 +39,7 @@ public partial class OrmanOyunu
         if (!PlayerPrefs.HasKey("kaykay_hak")) PlayerPrefs.SetInt("kaykay_hak", 2);
         if (!PlayerPrefs.HasKey("takviye")) PlayerPrefs.SetInt("takviye", 1);
         Screen.sleepTimeout = SleepTimeout.NeverSleep;   // telefonda oyun sırasında ekran kararmasın
-        if (Application.isMobilePlatform && !PlayerPrefs.HasKey("ay_kalite")) PlayerPrefs.SetInt("ay_kalite", 1);   // telefonda ilk açılış: ORTA kalite
+        if (Application.isMobilePlatform && !PlayerPrefs.HasKey("ay_kalite")) PlayerPrefs.SetInt("ay_kalite", 1);   // telefonda ilk açılış: ORTA kalite (kodlar_89: telefonda bilgisayar kalite seviyeleri kullanılmaz)
         AyarlariYukle();
         KaykayMalzemeleri();
         KaykayRengiUygula();
@@ -515,9 +516,11 @@ public partial class OrmanOyunu
         if (sa.width < 10f || sa.height < 10f) sa = new Rect(0, 0, Screen.width, Screen.height);
         guiAlan = new Rect(sa.x, Screen.height - sa.yMax, sa.width, sa.height);
         kaydirmaAlani = 0;
+        if (stilK < 0f && !string.IsNullOrEmpty(hataYazisi)) { HataCiz(); return; }   // kodlar_89: açılamadıysa sadece hata
         GUI.BeginGroup(guiAlan);
-        OnGUIIc();
-        GUI.EndGroup();
+        try { OnGUIIc(); }
+        finally { GUI.EndGroup(); }
+        HataCiz();
     }
 
     // ================================================================ etapları sıfırlama (AYARLAR)
@@ -712,10 +715,64 @@ public partial class OrmanOyunu
 
     static void KaliteUygula(int seviye)
     {
-        int n = QualitySettings.names.Length;
+        var adlar = QualitySettings.names;
+        int n = adlar.Length;
         if (n <= 0) return;
-        int q = Mathf.Clamp(Mathf.RoundToInt(Mathf.Clamp(seviye, 0, 2) / 2f * (n - 1)), 0, n - 1);
-        QualitySettings.SetQualityLevel(q, true);
+        // kodlar_89: telefonda "PC / High Fidelity / Ultra" gibi bilgisayar seviyeleri seçilmez
+        // (ev projesinde ORTA kalite telefonda bilgisayar ayarına denk gelip ekranı siyah bırakıyordu)
+        var uygun = new List<int>();
+        for (int i = 0; i < n; i++)
+        {
+            string a = adlar[i].ToLowerInvariant();
+            bool bilgisayar = a.Contains("pc") || a.Contains("high fidelity") || a.Contains("ultra") || a.Contains("desktop");
+            if (!Application.isMobilePlatform || !bilgisayar) uygun.Add(i);
+        }
+        if (uygun.Count == 0) return;   // hepsi bilgisayar seviyesiyse telefonun kendi varsayılanına dokunma
+        int q = uygun[Mathf.Clamp(Mathf.RoundToInt(Mathf.Clamp(seviye, 0, 2) / 2f * (uygun.Count - 1)), 0, uygun.Count - 1)];
+        if (q != QualitySettings.GetQualityLevel()) QualitySettings.SetQualityLevel(q, true);
+    }
+
+    // ================================================================ kodlar_89: hata ekranı
+    // Açılışta ya da oyunda bir hata olursa sol üstte kırmızı kutuda yazılır.
+    string hataYazisi = "";
+    int hataSayisi;
+    void OnEnable() { Application.logMessageReceived += HataYakala; }
+    void OnDisable() { Application.logMessageReceived -= HataYakala; }
+    void HataYakala(string mesaj, string iz, LogType tur)
+    {
+        if (tur != LogType.Exception && tur != LogType.Error) return;
+        if (Application.isEditor) return;   // Unity içinde hatalar zaten Console'da görünür
+        if (hataSayisi >= 3) return;
+        hataSayisi++;
+        string ilkSatirlar = string.Join("\n", (iz ?? "").Split('\n').Take(4));
+        hataYazisi += "HATA " + hataSayisi + ": " + mesaj + "\n" + ilkSatirlar + "\n";
+    }
+    void BaslatmaHatasi(System.Exception e)
+    {
+        Debug.LogException(e);
+        if (Camera.main == null)
+        {
+            var kg = new GameObject("HataKamera");
+            var c = kg.AddComponent<Camera>();
+            c.clearFlags = CameraClearFlags.SolidColor;
+            c.backgroundColor = new Color(0.1f, 0.15f, 0.2f);
+            kg.tag = "MainCamera";
+        }
+        hataYazisi = "OYUN AÇILAMADI (sürüm " + Application.version + ")\n" + e.GetType().Name + ": " + e.Message + "\n" +
+                     string.Join("\n", (e.StackTrace ?? "").Split('\n').Take(6)) + "\n\n" + hataYazisi;
+        enabled = true;
+    }
+    void HataCiz()
+    {
+        if (string.IsNullOrEmpty(hataYazisi)) return;
+        var st = new GUIStyle(GUI.skin.label) { fontSize = Mathf.Max(14, Screen.height / 55), wordWrap = true };
+        st.normal.textColor = Color.white;
+        var r = new Rect(10, 10, Screen.width - 20, Screen.height * 0.6f);
+        var eski = GUI.color;
+        GUI.color = new Color(0.55f, 0.05f, 0.05f, 0.9f);
+        GUI.DrawTexture(r, Texture2D.whiteTexture);
+        GUI.color = eski;
+        GUI.Label(new Rect(r.x + 10, r.y + 8, r.width - 20, r.height - 16), hataYazisi + "\nBu ekranın görüntüsünü Claude'a gönderin.", st);
     }
 
     Vector2 ayarKaydir;
