@@ -514,6 +514,7 @@ public partial class OrmanOyunu
         Rect sa = Screen.safeArea;
         if (sa.width < 10f || sa.height < 10f) sa = new Rect(0, 0, Screen.width, Screen.height);
         guiAlan = new Rect(sa.x, Screen.height - sa.yMax, sa.width, sa.height);
+        kaydirmaAlani = 0;
         GUI.BeginGroup(guiAlan);
         OnGUIIc();
         GUI.EndGroup();
@@ -720,16 +721,63 @@ public partial class OrmanOyunu
     Vector2 ayarKaydir;
 
     // Telefonda parmakla sürükleyince liste kayar (sürükleme düğmeye basma sayılmaz)
+    // kodlar_87: telefonda parmak biraz kıpırdayınca dokunuş "kaydırma" sayılıp düğme iptal oluyordu (düğmeler geç/zor algılanıyordu).
+    // Artık kaydırma ancak parmak belirli bir mesafe yukarı-aşağı gidince başlar.
+    static float surukleBirikim;
+    static bool surukleKaydiriyor;
     static Vector2 SurukleKaydir(Vector2 konum)
     {
         var e = Event.current;
-        if (e != null && e.type == EventType.MouseDrag && Mathf.Abs(e.delta.y) > Mathf.Abs(e.delta.x) && Mathf.Abs(e.delta.y) > 0.5f)
+        if (e == null) return konum;
+        if (e.type == EventType.MouseDown) { surukleBirikim = 0f; surukleKaydiriyor = false; }
+        else if (e.type == EventType.MouseDrag)
         {
-            konum.y = Mathf.Max(0f, konum.y - e.delta.y);
-            GUIUtility.hotControl = 0;
-            e.Use();
+            surukleBirikim += Mathf.Abs(e.delta.y);
+            float esik = Screen.dpi > 0f ? Mathf.Clamp(Screen.dpi * 0.09f, 10f, 40f) : 14f;   // yaklaşık 2 mm
+            if (!surukleKaydiriyor && surukleBirikim > esik && Mathf.Abs(e.delta.y) >= Mathf.Abs(e.delta.x)) surukleKaydiriyor = true;
+            if (surukleKaydiriyor)
+            {
+                konum.y = Mathf.Max(0f, konum.y - e.delta.y);
+                GUIUtility.hotControl = 0;
+                e.Use();
+            }
         }
+        else if (e.type == EventType.MouseUp) surukleKaydiriyor = false;
         return konum;
+    }
+
+    // kodlar_87: HIZLI DÜĞME. Unity'nin düğmesi parmak ekrandan KALKINCA çalışır; bu düğme dokunulduğu ANDA çalışır.
+    // (Parmakla kaydırılan listelerin içinde eski davranış kalır ki kaydırırken yanlışlıkla bir şey satın alınmasın.)
+    int kaydirmaAlani;
+    bool HizliDugme(Rect r, string metin, GUIStyle stil) { return HizliDugme(r, new GUIContent(metin), stil); }
+    bool HizliDugme(Rect r, GUIContent icerik, GUIStyle stil)
+    {
+        if (kaydirmaAlani > 0) return GUI.Button(r, icerik, stil);
+        int id = GUIUtility.GetControlID(FocusType.Passive, r);
+        var e = Event.current;
+        switch (e.GetTypeForControl(id))
+        {
+            case EventType.MouseDown:
+                if (GUI.enabled && e.button == 0 && r.Contains(e.mousePosition))
+                {
+                    e.Use();
+                    GUI.changed = true;
+                    dokunuyor = false;   // aynı dokunuş oyunda zıplama/kaydırma sayılmasın
+                    return true;
+                }
+                break;
+            case EventType.Repaint:
+                bool ustunde = !Application.isMobilePlatform && GUI.enabled && r.Contains(e.mousePosition);
+                stil.Draw(r, icerik, ustunde, false, false, false);
+                break;
+        }
+        return false;
+    }
+    bool HizliDugmeL(string metin, GUIStyle stil, params GUILayoutOption[] secenek) { return HizliDugmeL(new GUIContent(metin), stil, secenek); }
+    bool HizliDugmeL(GUIContent icerik, GUIStyle stil, params GUILayoutOption[] secenek)
+    {
+        Rect r = GUILayoutUtility.GetRect(icerik, stil, secenek);
+        return HizliDugme(r, icerik, stil);
     }
 
     void AyarIcerik(float k, float w)
@@ -746,7 +794,7 @@ public partial class OrmanOyunu
             var gs = new GUIStyle(GuncellemeVar ? dugme : okDugme) { fontSize = Mathf.RoundToInt(22 * k) };
             string gy = GuncellemeVar ? (indirmeNo >= 0 ? "İNDİRİLİYOR  %" + Mathf.RoundToInt(Mathf.Max(0f, indirmeOran) * 100) : "YENİ SÜRÜM " + yeniSurum + " - GÜNCELLE")
                                       : (kontrolEdiliyor ? "KONTROL EDİLİYOR..." : "GÜNCELLEMEYİ KONTROL ET");
-            if (GUILayout.Button(gy, Sigdir(gs, gy, w - 40 * k), GUILayout.Height(54 * k)))
+            if (HizliDugmeL(gy, Sigdir(gs, gy, w - 40 * k), GUILayout.Height(54 * k)))
             {
                 if (GuncellemeVar) GuncellemeyiBaslat();
                 else if (!kontrolEdiliyor) StartCoroutine(SurumKontrol(true));
@@ -755,6 +803,7 @@ public partial class OrmanOyunu
         }
         ayarKaydir = GUILayout.BeginScrollView(ayarKaydir, false, false, GUIStyle.none, GUI.skin.verticalScrollbar);
         ayarKaydir = SurukleKaydir(ayarKaydir);
+        kaydirmaAlani++;   // kodlar_87: parmakla kaydırılan listede düğme parmak kalkınca çalışır (kaydırırken yanlışlıkla basılmasın)
 
         GUILayout.Label("SES: %" + Mathf.RoundToInt(ayar.sesSeviyesi * 100), ad, GUILayout.Height(32 * k));
         ayar.sesSeviyesi = GUILayout.HorizontalSlider(ayar.sesSeviyesi, 0f, 1f, GUILayout.Height(28 * k));
@@ -777,7 +826,7 @@ public partial class OrmanOyunu
         for (int i = 0; i < 3; i++)
         {
             var st = new GUIStyle(i == secKalite ? dugme : okDugme) { fontSize = Mathf.RoundToInt(22 * k) };
-            if (GUILayout.Button(kalite[i], Sigdir(st, kalite[i], g - 24 * k), GUILayout.Height(54 * k), GUILayout.Width(g)))
+            if (HizliDugmeL(kalite[i], Sigdir(st, kalite[i], g - 24 * k), GUILayout.Height(54 * k), GUILayout.Width(g)))
             {
                 PlayerPrefs.SetInt("ay_kalite", i);
                 KaliteUygula(i);
@@ -788,7 +837,7 @@ public partial class OrmanOyunu
         GUILayout.Label("Telefon ısınıyor ya da oyun takılıyorsa DÜŞÜK seçin.", kucuk);
         GUILayout.Space(10 * k);
         var ys = new GUIStyle(okDugme) { fontSize = Mathf.RoundToInt(22 * k) };
-        if (GUILayout.Button("ÖĞRETİCİYİ TEKRAR GÖSTER", Sigdir(ys, "ÖĞRETİCİYİ TEKRAR GÖSTER", w - 40 * k), GUILayout.Height(54 * k)))
+        if (HizliDugmeL("ÖĞRETİCİYİ TEKRAR GÖSTER", Sigdir(ys, "ÖĞRETİCİYİ TEKRAR GÖSTER", w - 40 * k), GUILayout.Height(54 * k)))
         {
             PlayerPrefs.SetInt("ogretici_tamam", 0);
             Duyur("ÖĞRETİCİ BİR SONRAKİ KOŞUDA GÖSTERİLECEK", Color.white);
@@ -796,15 +845,16 @@ public partial class OrmanOyunu
         bool soruyor = Time.unscaledTime - sifirlaSoru < 4f;
         var ss = new GUIStyle(soruyor ? dugme : okDugme) { fontSize = Mathf.RoundToInt(22 * k) };
         string sy = soruyor ? "EMİN MİSİN? SIFIRLAMAK İÇİN TEKRAR BAS" : "ETAPLARI SIFIRLA";
-        if (GUILayout.Button(sy, Sigdir(ss, sy, w - 40 * k), GUILayout.Height(54 * k)))
+        if (HizliDugmeL(sy, Sigdir(ss, sy, w - 40 * k), GUILayout.Height(54 * k)))
         {
             if (soruyor) { sifirlaSoru = -10f; EtaplariSifirla(); }
             else sifirlaSoru = Time.unscaledTime;
         }
         GUILayout.Label("Etap kilitleri ve yıldızlar silinir; para, şapka ve kaykaylar kalır.", kucuk);
-        if (GUILayout.Button("SİMGE FOTOĞRAFI ÇEK", Sigdir(ys, "SİMGE FOTOĞRAFI ÇEK", w - 40 * k), GUILayout.Height(54 * k))) SimgeCekimiBasla();
+        if (HizliDugmeL("SİMGE FOTOĞRAFI ÇEK", Sigdir(ys, "SİMGE FOTOĞRAFI ÇEK", w - 40 * k), GUILayout.Height(54 * k))) SimgeCekimiBasla();
         GUILayout.Label("Karakterler kameraya dönük durur, yazılar 6 saniye gizlenir; resim Resimler\\OrmanKosusu klasörüne kaydedilir.", kucuk);
         GUILayout.Label("Tuşlar: ← → şerit, ↑ / boşluk zıpla, ↓ kay, K kaykay, T uçarak başla, P duraklat, F fotoğraf", kucuk);
+        kaydirmaAlani = Mathf.Max(0, kaydirmaAlani - 1);
         GUILayout.EndScrollView();
         PlayerPrefs.Save();
     }
@@ -1104,8 +1154,8 @@ public partial class OrmanOyunu
         float g2 = (satirGenislik - 8 * k) / 2f;
         string hz = KutuSayisi > 0 ? "HAZİNE (" + KutuSayisi + " KUTU)" : "HAZİNE";
         var hs = KutuSayisi > 0 ? new GUIStyle(dugme) { fontSize = st.fontSize } : st;
-        if (GUILayout.Button(hz, Sigdir(hs, hz, g2 - 24 * k), GUILayout.Height(56 * k), GUILayout.Width(g2))) { durum = Durum.Hazine; hazineKaydir = Vector2.zero; }
-        if (GUILayout.Button("AYARLAR", Sigdir(st, "AYARLAR", g2 - 24 * k), GUILayout.Height(56 * k), GUILayout.Width(g2))) { durum = Durum.AyarlarEkran; ayarKaydir = Vector2.zero; }
+        if (HizliDugmeL(hz, Sigdir(hs, hz, g2 - 24 * k), GUILayout.Height(56 * k), GUILayout.Width(g2))) { durum = Durum.Hazine; hazineKaydir = Vector2.zero; }
+        if (HizliDugmeL("AYARLAR", Sigdir(st, "AYARLAR", g2 - 24 * k), GUILayout.Height(56 * k), GUILayout.Width(g2))) { durum = Durum.AyarlarEkran; ayarKaydir = Vector2.zero; }
         GUILayout.EndHorizontal();
     }
 
@@ -1114,6 +1164,7 @@ public partial class OrmanOyunu
     {
         hazineKaydir = GUILayout.BeginScrollView(hazineKaydir, false, false, GUIStyle.none, GUI.skin.verticalScrollbar);
         hazineKaydir = SurukleKaydir(hazineKaydir);
+        kaydirmaAlani++;   // kodlar_87: parmakla kaydırılan listede düğme parmak kalkınca çalışır (kaydırırken yanlışlıkla basılmasın)
         float ic = w - 30 * k;
         var ad = new GUIStyle(yazi) { alignment = TextAnchor.MiddleLeft, fontSize = Mathf.RoundToInt(23 * k) };
         var kucuk = new GUIStyle(ad) { fontSize = Mathf.RoundToInt(17 * k), fontStyle = FontStyle.Normal };
@@ -1161,9 +1212,9 @@ public partial class OrmanOyunu
         GUILayout.BeginHorizontal();
         float yg = (ic - 8 * k) / 2f;
         GUI.enabled = KutuSayisi > 0 && acGec > 1.3f;
-        if (GUILayout.Button("KUTU AÇ", Sigdir(ds, "KUTU AÇ", yg - 24 * k), GUILayout.Height(56 * k), GUILayout.Width(yg))) KutuAc();
+        if (HizliDugmeL("KUTU AÇ", Sigdir(ds, "KUTU AÇ", yg - 24 * k), GUILayout.Height(56 * k), GUILayout.Width(yg))) KutuAc();
         GUI.enabled = toplamPara >= 400;
-        if (GUILayout.Button("KUTU AL  400", Sigdir(ys, "KUTU AL  400", yg - 24 * k), GUILayout.Height(56 * k), GUILayout.Width(yg)) && Satinal(400)) KutuSayisi += 1;
+        if (HizliDugmeL("KUTU AL  400", Sigdir(ys, "KUTU AL  400", yg - 24 * k), GUILayout.Height(56 * k), GUILayout.Width(yg)) && Satinal(400)) KutuSayisi += 1;
         GUI.enabled = true;
         GUILayout.EndHorizontal();
         GUILayout.Space(10 * k);
@@ -1189,7 +1240,7 @@ public partial class OrmanOyunu
             if (sahip && secili) { yz = "SEÇİLİ"; st = ys; GUI.enabled = false; }
             else if (sahip) { yz = "SEÇ"; st = ys; }
             else { yz = m.fiyat + " PARA"; st = ds; GUI.enabled = toplamPara >= m.fiyat; }
-            if (GUILayout.Button(yz, Sigdir(st, yz, dg - 24 * k), GUILayout.Width(dg), GUILayout.Height(54 * k)))
+            if (HizliDugmeL(yz, Sigdir(st, yz, dg - 24 * k), GUILayout.Width(dg), GUILayout.Height(54 * k)))
             {
                 if (!sahip && Satinal(m.fiyat)) { PlayerPrefs.SetInt("al_" + m.id, 1); sahip = true; }
                 if (sahip) { PlayerPrefs.SetString("secili_kaykay", m.id); PlayerPrefs.Save(); KaykayRengiUygula(); Cal(sGuc, 0.4f, 1.3f); }
@@ -1198,6 +1249,7 @@ public partial class OrmanOyunu
             GUILayout.EndHorizontal();
             GUILayout.Space(4 * k);
         }
+        kaydirmaAlani = Mathf.Max(0, kaydirmaAlani - 1);
         GUILayout.EndScrollView();
     }
 
@@ -1210,7 +1262,7 @@ public partial class OrmanOyunu
         GUILayout.EndVertical();
         string yz = fiyat + " PARA";
         GUI.enabled = toplamPara >= fiyat;
-        if (GUILayout.Button(yz, Sigdir(ds, yz, dg - 24 * k), GUILayout.Width(dg), GUILayout.Height(54 * k)) && Satinal(fiyat)) al();
+        if (HizliDugmeL(yz, Sigdir(ds, yz, dg - 24 * k), GUILayout.Width(dg), GUILayout.Height(54 * k)) && Satinal(fiyat)) al();
         GUI.enabled = true;
         GUILayout.EndHorizontal();
         GUILayout.Space(4 * k);
@@ -1250,7 +1302,7 @@ public partial class OrmanOyunu
                 dokunmaYasak.Add(kr);
                 var ks = new GUIStyle(dugme) { fontSize = Mathf.RoundToInt(22 * k) };
                 string kt = "KAYKAY  x" + KaykayHak;
-                if (GUI.Button(kr, kt, Sigdir(ks, kt, kr.width - 24 * k))) KaykayKullan();
+                if (HizliDugme(kr, kt, Sigdir(ks, kt, kr.width - 24 * k))) KaykayKullan();
             }
             // uçarak başla düğmesi (alt orta, koşunun başında)
             if (TakviyeOlur)
@@ -1259,7 +1311,7 @@ public partial class OrmanOyunu
                 dokunmaYasak.Add(tr);
                 var ts = new GUIStyle(dugme) { fontSize = Mathf.RoundToInt(24 * k * (1f + 0.04f * Mathf.Sin(Time.unscaledTime * 7f))) };
                 string tt = "UÇARAK BAŞLA (x" + Takviye + ")";
-                if (GUI.Button(tr, tt, Sigdir(ts, tt, tr.width - 30 * k))) TakviyeKullan();
+                if (HizliDugme(tr, tt, Sigdir(ts, tt, tr.width - 30 * k))) TakviyeKullan();
             }
             OgreticiHud(k, W, H);
         }
@@ -1281,7 +1333,7 @@ public partial class OrmanOyunu
         var ys = new GUIStyle(yazi) { fontSize = Mathf.RoundToInt(22 * k) };
         Kenarli(new Rect(p.x, p.y + 116 * k, p.width, 36 * k), "Anahtarın: " + Anahtar + "     Gereken: " + DevamBedeli, ys, Color.white, KOYU, 1.5f * k);
         string dt = "DEVAM ET  (" + DevamBedeli + " ANAHTAR)";
-        if (GUI.Button(new Rect(p.x + 30 * k, p.y + 160 * k, p.width - 60 * k, 82 * k), dt, Sigdir(dugme, dt, p.width - 100 * k))) DevamEt();
-        if (GUI.Button(new Rect(p.x + 30 * k, p.y + 250 * k, p.width - 60 * k, 60 * k), "HAYIR", Sigdir(okDugme, "HAYIR", p.width - 100 * k))) DevamReddet();
+        if (HizliDugme(new Rect(p.x + 30 * k, p.y + 160 * k, p.width - 60 * k, 82 * k), dt, Sigdir(dugme, dt, p.width - 100 * k))) DevamEt();
+        if (HizliDugme(new Rect(p.x + 30 * k, p.y + 250 * k, p.width - 60 * k, 60 * k), "HAYIR", Sigdir(okDugme, "HAYIR", p.width - 100 * k))) DevamReddet();
     }
 }

@@ -1318,22 +1318,22 @@ public partial class OrmanOyunu
         {
             float nabiz = 1f + 0.05f * Mathf.Sin(Time.unscaledTime * 6f);
             var hs = new GUIStyle(dugme) { fontSize = Mathf.RoundToInt(30 * k * nabiz) };
-            if (GUILayout.Button("GÜNLÜK HEDİYE!", Sigdir(hs, "GÜNLÜK HEDİYE!", satirGenislik - 40 * k), GUILayout.Height(64 * k))) HediyeAl();
+            if (HizliDugmeL("GÜNLÜK HEDİYE!", Sigdir(hs, "GÜNLÜK HEDİYE!", satirGenislik - 40 * k), GUILayout.Height(64 * k))) HediyeAl();
             GUILayout.Space(6 * k);
         }
         GUILayout.BeginHorizontal();
         float g = (satirGenislik - 16 * k) / 3f;
         var st = new GUIStyle(okDugme) { fontSize = Mathf.RoundToInt(24 * k) };
-        if (GUILayout.Button("MARKET", Sigdir(st, "MARKET", g - 24 * k), GUILayout.Height(60 * k), GUILayout.Width(g))) { durum = Durum.Market; marketKaydir = Vector2.zero; }
-        if (GUILayout.Button("GÖREVLER", Sigdir(st, "GÖREVLER", g - 24 * k), GUILayout.Height(60 * k), GUILayout.Width(g))) durum = Durum.Gorevler;
-        if (GUILayout.Button("REKORLAR", Sigdir(st, "REKORLAR", g - 24 * k), GUILayout.Height(60 * k), GUILayout.Width(g))) { RekorlariYukle(); durum = Durum.Rekorlar; }
+        if (HizliDugmeL("MARKET", Sigdir(st, "MARKET", g - 24 * k), GUILayout.Height(60 * k), GUILayout.Width(g))) { durum = Durum.Market; marketKaydir = Vector2.zero; }
+        if (HizliDugmeL("GÖREVLER", Sigdir(st, "GÖREVLER", g - 24 * k), GUILayout.Height(60 * k), GUILayout.Width(g))) durum = Durum.Gorevler;
+        if (HizliDugmeL("REKORLAR", Sigdir(st, "REKORLAR", g - 24 * k), GUILayout.Height(60 * k), GUILayout.Width(g))) { RekorlariYukle(); durum = Durum.Rekorlar; }
         GUILayout.EndHorizontal();
         GUILayout.Space(6 * k);
         GUILayout.BeginHorizontal();
         float g2 = (satirGenislik - 8 * k) / 2f;
         string oy = "OYUNCU: " + OyuncuAdi;
-        if (GUILayout.Button("ROZETLER", Sigdir(st, "ROZETLER", g2 - 24 * k), GUILayout.Height(56 * k), GUILayout.Width(g2))) durum = Durum.Rozetler;
-        if (GUILayout.Button(oy, Sigdir(st, oy, g2 - 24 * k), GUILayout.Height(56 * k), GUILayout.Width(g2))) { yeniAd = ""; durum = Durum.Oyuncular; }
+        if (HizliDugmeL("ROZETLER", Sigdir(st, "ROZETLER", g2 - 24 * k), GUILayout.Height(56 * k), GUILayout.Width(g2))) durum = Durum.Rozetler;
+        if (HizliDugmeL(oy, Sigdir(st, oy, g2 - 24 * k), GUILayout.Height(56 * k), GUILayout.Width(g2))) { yeniAd = ""; durum = Durum.Oyuncular; }
         GUILayout.EndHorizontal();
         MenuYeniDugmeler(k, st);   // HAZİNE ve AYARLAR
         GUILayout.Space(8 * k);
@@ -1367,7 +1367,7 @@ public partial class OrmanOyunu
         GUILayout.EndArea();
 
         float by = p.y + p.height - 92 * k;
-        if (GUI.Button(new Rect(p.x + ic, by, p.width - ic * 2, 74 * k), "GERİ", Sigdir(okDugme, "GERİ", p.width - ic * 2 - 30 * k))) durum = Durum.Menu;
+        if (HizliDugme(new Rect(p.x + ic, by, p.width - ic * 2, 74 * k), "GERİ", Sigdir(okDugme, "GERİ", p.width - ic * 2 - 30 * k))) durum = Durum.Menu;
     }
 
     void MarketIcerik(float k, float w)
@@ -1378,7 +1378,7 @@ public partial class OrmanOyunu
         for (int i = 0; i < 4; i++)
         {
             var st = new GUIStyle(i == marketSekme ? dugme : okDugme) { fontSize = Mathf.RoundToInt(22 * k) };
-            if (GUILayout.Button(sekmeler[i], Sigdir(st, sekmeler[i], sg - 20 * k), GUILayout.Height(52 * k), GUILayout.Width(sg))) { marketSekme = i; marketKaydir = Vector2.zero; }
+            if (HizliDugmeL(sekmeler[i], Sigdir(st, sekmeler[i], sg - 20 * k), GUILayout.Height(52 * k), GUILayout.Width(sg))) { marketSekme = i; marketKaydir = Vector2.zero; }
         }
         GUILayout.EndHorizontal();
         GUILayout.Space(8 * k);
@@ -1404,7 +1404,7 @@ public partial class OrmanOyunu
                 else if (sahip) { yazi2 = "SEÇ"; st = ys; }
                 else if (u.fiyat < 0) { yazi2 = u.fiyat == -2 ? "SEZON ÖDÜLÜ" : "ZİRVE ÖDÜLÜ"; st = ys; GUI.enabled = false; }
                 else { yazi2 = u.fiyat + " PARA"; st = ds; GUI.enabled = toplamPara >= u.fiyat; }
-                if (GUILayout.Button(yazi2, Sigdir(st, yazi2, dg - 24 * k), GUILayout.Width(dg), GUILayout.Height(54 * k)))
+                if (HizliDugmeL(yazi2, Sigdir(st, yazi2, dg - 24 * k), GUILayout.Width(dg), GUILayout.Height(54 * k)))
                 {
                     if (!sahip && Satinal(u.fiyat)) { PlayerPrefs.SetInt("al_" + u.id, 1); sahip = true; }
                     if (sahip)
@@ -1437,14 +1437,14 @@ public partial class OrmanOyunu
                 if (sv >= MAX_SEVIYE)
                 {
                     GUI.enabled = false;
-                    GUILayout.Button("TAM", ys, GUILayout.Width(dg), GUILayout.Height(54 * k));
+                    HizliDugmeL("TAM", ys, GUILayout.Width(dg), GUILayout.Height(54 * k));
                 }
                 else
                 {
                     int f = SeviyeFiyati(sv);
                     string y2 = f + " PARA";
                     GUI.enabled = toplamPara >= f;
-                    if (GUILayout.Button(y2, Sigdir(ds, y2, dg - 24 * k), GUILayout.Width(dg), GUILayout.Height(54 * k)) && Satinal(f))
+                    if (HizliDugmeL(y2, Sigdir(ds, y2, dg - 24 * k), GUILayout.Width(dg), GUILayout.Height(54 * k)) && Satinal(f))
                     {
                         PlayerPrefs.SetInt("sv_" + u.id, sv + 1); PlayerPrefs.Save();
                     }

@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -629,7 +629,7 @@ public partial class OrmanOyunu
             bool secili = ad == OyuncuAdi;
             GUILayout.BeginHorizontal(GUILayout.Height(58 * k));
             string yz = (i + 1) + ". " + ad;
-            if (GUILayout.Button(yz, Sigdir(secili ? ds : ys, yz, bg - 24 * k), GUILayout.Width(bg), GUILayout.Height(54 * k))) OyuncuSec(ad, OyuncuListesi());
+            if (HizliDugmeL(yz, Sigdir(secili ? ds : ys, yz, bg - 24 * k), GUILayout.Width(bg), GUILayout.Height(54 * k))) OyuncuSec(ad, OyuncuListesi());
             Rect r = GUILayoutUtility.GetRect(w - bg - 30 * k, 54 * k);
             Kenarli(r, OyuncuRekoru(ad).ToString(), sag, i == 0 ? SARI : Color.white, KAHVE, 2f * k);
             GUILayout.EndHorizontal();
@@ -641,7 +641,7 @@ public partial class OrmanOyunu
         GUILayout.BeginHorizontal();
         var tf = new GUIStyle(GUI.skin.textField) { fontSize = Mathf.RoundToInt(26 * k), alignment = TextAnchor.MiddleLeft };
         yeniAd = GUILayout.TextField(yeniAd ?? "", 12, tf, GUILayout.Height(54 * k), GUILayout.Width(w * 0.6f));
-        if (GUILayout.Button("EKLE", ds, GUILayout.Height(54 * k)))
+        if (HizliDugmeL("EKLE", ds, GUILayout.Height(54 * k)))
         {
             string ad = BuyukHarf((yeniAd ?? "").Replace(";", "").Replace("|", "").Trim());
             if (ad.Length > 0) { OyuncuSec(ad, OyuncuListesi()); yeniAd = ""; Cal(sGuc, 0.4f, 1.3f); }
@@ -682,12 +682,12 @@ public partial class OrmanOyunu
             float y = durum == Durum.Duraklat ? 84 * k : 12 * k;
             var fs = new GUIStyle(okDugme) { fontSize = Mathf.RoundToInt(22 * k) };
             Rect fr = new Rect(W - 14 * k - 200 * k, y, 200 * k, 56 * k);
-            if (GUI.Button(fr, "FOTOĞRAF", Sigdir(fs, "FOTOĞRAF", fr.width - 24 * k))) StartCoroutine(FotoCek());
+            if (HizliDugme(fr, "FOTOĞRAF", Sigdir(fs, "FOTOĞRAF", fr.width - 24 * k))) StartCoroutine(FotoCek());
             if (!string.IsNullOrEmpty(sonFotoYolu) && Time.unscaledTime - sonFotoZaman < 8f)
             {
                 Rect ar = new Rect(fr.x, fr.yMax + 6 * k, fr.width, 50 * k);
                 var ys = new GUIStyle(dugme) { fontSize = Mathf.RoundToInt(20 * k) };
-                if (GUI.Button(ar, "FOTOĞRAFI AÇ", Sigdir(ys, "FOTOĞRAFI AÇ", ar.width - 24 * k)))
+                if (HizliDugme(ar, "FOTOĞRAFI AÇ", Sigdir(ys, "FOTOĞRAFI AÇ", ar.width - 24 * k)))
                     Application.OpenURL("file:///" + sonFotoYolu.Replace("\\", "/"));
             }
         }

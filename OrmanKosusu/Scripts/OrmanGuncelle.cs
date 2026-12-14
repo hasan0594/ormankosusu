@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -187,7 +187,7 @@ public partial class OrmanOyunu
         {
             string yz = indirmeNo >= 0 ? "İNDİRİLİYOR  %" + Mathf.RoundToInt(Mathf.Max(0f, indirmeOran) * 100) : "YENİ SÜRÜM " + yeniSurum + " - GÜNCELLE";
             var st = new GUIStyle(dugme) { fontSize = Mathf.RoundToInt(22 * k * (indirmeNo >= 0 ? 1f : 1f + 0.04f * Mathf.Sin(Time.unscaledTime * 6f))) };
-            if (GUI.Button(r, yz, Sigdir(st, yz, r.width - 30 * k))) GuncellemeyiBaslat();
+            if (HizliDugme(r, yz, Sigdir(st, yz, r.width - 30 * k))) GuncellemeyiBaslat();
             r.y += r.height + 6 * k;
         }
         if (Time.unscaledTime - guncelleMesajZaman < 7f && guncelleMesaj.Length > 0)

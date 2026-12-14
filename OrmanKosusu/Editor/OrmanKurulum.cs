@@ -907,6 +907,8 @@ public static class OrmanKurulum
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         BilgisayarAyarlari();
         PlayerSettings.productName = "Orman Koşusu";
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);   // kodlar_87: bilgisayar oyunu Mono ile (IL2CPP parçası gerekmez)
+        IkonAyarla();
         AssetDatabase.SaveAssets();
 
         string masaustu = System.Environment.GetFolderPath(System.Environment.SpecialFolder.DesktopDirectory);
@@ -961,16 +963,24 @@ public static class OrmanKurulum
             return;
         }
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-        // sürüm telefondaki 0.8'den büyük olmalı, yoksa telefon güncelleme olarak görmez
+        // kodlar_87: simge yoksa telefonda Unity'nin küp simgesi çıkıyordu; önce sor
+        if (!IkonAyarla() && !EditorUtility.DisplayDialog("Orman Koşusu",
+                "Oyun simgesi bulunamadı!\n\nTelefonda oyunun simgesi yerine Unity'nin küp simgesi çıkar.\n\n" +
+                "Düzeltmek için OrmanKosusu_ikon.png dosyasını şu klasöre koyun:\n" + KOK + "/Ikon\n\nYine de simgesiz APK yapılsın mı?",
+                "Simgesiz devam et", "Vazgeç")) return;
+        // kodlar_87: her APK'da sürüm kendiliğinden bir artar (1.3 -> 1.4 ...). En az 1.4 (GitHub'daki son sürüm 1.3).
         var p = (PlayerSettings.bundleVersion ?? "0.0").Split('.');
         int ana = 0, alt = 0;
         if (p.Length > 0) int.TryParse(p[0], out ana);
         if (p.Length > 1) int.TryParse(p[1], out alt);
-        if (ana == 0 && alt < 9) { PlayerSettings.bundleVersion = "0.9"; ana = 0; alt = 9; }
-        PlayerSettings.Android.bundleVersionCode = Mathf.Max(PlayerSettings.Android.bundleVersionCode, ana * 10 + alt);
+        alt += 1;
+        if (alt >= 10) { ana += 1; alt = 0; }
+        if (ana < 1 || (ana == 1 && alt < 4)) { ana = 1; alt = 4; }
+        PlayerSettings.bundleVersion = ana + "." + alt;
+        PlayerSettings.Android.bundleVersionCode = Mathf.Max(PlayerSettings.Android.bundleVersionCode + 1, Mathf.Max(15, ana * 10 + alt + 1));
         TelefonAyarlari();
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
-        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;   // kodlar_87: 64 ve 32 bit telefonlar
         EditorUserBuildSettings.buildAppBundle = false;
         AssetDatabase.SaveAssets();
 
@@ -997,6 +1007,7 @@ public static class OrmanKurulum
                 "2) Choose a tag: v" + surum + " yazın > Create new tag\n" +
                 "3) OrmanKosusu.apk dosyasını alttaki kutuya sürükleyin, yüklenince Publish release.\n\n" +
                 "Telefonda oyunu açınca 'YENİ SÜRÜM VAR: " + surum + "' çıkar, GÜNCELLE'ye basın.\n\n" +
+                "Not: sürüm numarasını bu komut kendisi artırır; 'Yeni Sürüm Numarası Ver'i ayrıca kullanmayın.\n\n" +
                 "Sonra bilgisayar oyunu yapacaksanız 'Windows Oyunu Yap' kendisi Windows'a geri geçer.", "Tamam");
         }
         else
@@ -1008,7 +1019,8 @@ public static class OrmanKurulum
     }
 
     // Uygulama simgesi: Assets/OrmanKosusu/Ikon/OrmanKosusu_ikon.png (telefonda ve bilgisayarda)
-    static void IkonAyarla()
+    // kodlar_87: Android'in Adaptive / Round / Legacy simgeleri de ayrıca doldurulur. Simge bulunursa true döner.
+    static bool IkonAyarla()
     {
         string yol = KOK + "/Ikon/OrmanKosusu_ikon.png";
         var imp = AssetImporter.GetAtPath(yol) as TextureImporter;
@@ -1017,19 +1029,97 @@ public static class OrmanKurulum
             // kodlar_78: adı tam tutmasa da (ör. "OrmanKosusu_ikon.png.png") Ikon klasöründeki ilk resmi kullan
             string bulunan = Directory.GetFiles(KOK + "/Ikon")
                 .Select(y => y.Replace("\\", "/"))
-                .Where(y => y.EndsWith(".png", System.StringComparison.OrdinalIgnoreCase) || y.EndsWith(".jpg", System.StringComparison.OrdinalIgnoreCase))
+                .Where(y => (y.EndsWith(".png", System.StringComparison.OrdinalIgnoreCase) || y.EndsWith(".jpg", System.StringComparison.OrdinalIgnoreCase))
+                            && !Path.GetFileName(y).StartsWith("_"))   // kodlar_87: _android_ ile başlayan üretilmiş dosyalar sayılmaz
                 .OrderBy(y => y.Length).FirstOrDefault();
             if (bulunan != null) { yol = bulunan; imp = AssetImporter.GetAtPath(yol) as TextureImporter; }
         }
-        if (imp == null) { Debug.LogWarning("Orman Koşusu: simge resmi bulunamadı (" + KOK + "/Ikon klasörüne bir .png koyun)."); return; }
+        if (imp == null) { Debug.LogWarning("Orman Koşusu: simge resmi bulunamadı (" + KOK + "/Ikon klasörüne bir .png koyun)."); return false; }
         Debug.Log("Orman Koşusu: oyun simgesi ayarlandı: " + yol);
+        SimgeAyari(imp);
+        var ikon = AssetDatabase.LoadAssetAtPath<Texture2D>(yol);
+        if (ikon == null) return false;
+        PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { ikon }, IconKind.Any);
+        try { AndroidSimgeleri(yol, ikon); }
+        catch (System.Exception e) { Debug.LogWarning("Orman Koşusu: Android simgeleri ayarlanamadı: " + e.Message); }
+        return true;
+    }
+
+    static void SimgeAyari(TextureImporter imp)
+    {
         imp.textureType = TextureImporterType.Default;
         imp.alphaIsTransparency = true;
         imp.mipmapEnabled = false;
         imp.maxTextureSize = 1024;
         imp.textureCompression = TextureImporterCompression.Uncompressed;
         imp.SaveAndReimport();
-        var ikon = AssetDatabase.LoadAssetAtPath<Texture2D>(yol);
-        if (ikon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { ikon }, IconKind.Any);
+    }
+
+    // Android 8+ "uyarlanabilir" simge: arka plan (düz renk) + ön plan (simge, ortada küçültülmüş; telefon kenarları kırpar)
+    static void AndroidSimgeleri(string yol, Texture2D ikon)
+    {
+        System.Type tur = System.AppDomain.CurrentDomain.GetAssemblies()
+            .Select(a => a.GetType("UnityEditor.Android.AndroidPlatformIconKind", false)).FirstOrDefault(t => t != null);
+        if (tur == null) { Debug.Log("Orman Koşusu: Android parçası kurulu değil, Android simgeleri atlandı."); return; }
+
+        // kaynak resmi oku
+        var kaynak = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        kaynak.LoadImage(File.ReadAllBytes(yol));
+        const int N = 432;
+        // arka plan rengi: resmin kenarlarındaki ortalama renk
+        Color top = Color.black; int say = 0;
+        for (int i = 0; i < kaynak.width; i += Mathf.Max(1, kaynak.width / 32))
+        {
+            top += kaynak.GetPixel(i, 0) + kaynak.GetPixel(i, kaynak.height - 1);
+            top += kaynak.GetPixel(0, i * kaynak.height / Mathf.Max(1, kaynak.width)) + kaynak.GetPixel(kaynak.width - 1, i * kaynak.height / Mathf.Max(1, kaynak.width));
+            say += 4;
+        }
+        Color arkaRenk = say > 0 ? top / say : new Color(0.2f, 0.55f, 0.25f);
+        arkaRenk.a = 1f;
+        var arka = new Texture2D(N, N, TextureFormat.RGBA32, false);
+        var ap = new Color[N * N];
+        for (int i = 0; i < ap.Length; i++) ap[i] = arkaRenk;
+        arka.SetPixels(ap); arka.Apply();
+
+        // ön plan: simge ortadaki %66'lık güvenli alana sığdırılır
+        int ic = Mathf.RoundToInt(N * 0.66f), bas = (N - ic) / 2;
+        var rt = RenderTexture.GetTemporary(ic, ic, 0, RenderTextureFormat.ARGB32);
+        Graphics.Blit(kaynak, rt);
+        var eski = RenderTexture.active; RenderTexture.active = rt;
+        var kucuk = new Texture2D(ic, ic, TextureFormat.RGBA32, false);
+        kucuk.ReadPixels(new Rect(0, 0, ic, ic), 0, 0); kucuk.Apply();
+        RenderTexture.active = eski; RenderTexture.ReleaseTemporary(rt);
+        var on = new Texture2D(N, N, TextureFormat.RGBA32, false);
+        var op = new Color[N * N];
+        for (int i = 0; i < op.Length; i++) op[i] = new Color(0, 0, 0, 0);
+        on.SetPixels(op);
+        on.SetPixels(bas, bas, ic, ic, kucuk.GetPixels());
+        on.Apply();
+
+        string arkaYol = KOK + "/Ikon/_android_arka.png", onYol = KOK + "/Ikon/_android_on.png";
+        File.WriteAllBytes(arkaYol, arka.EncodeToPNG());
+        File.WriteAllBytes(onYol, on.EncodeToPNG());
+        AssetDatabase.ImportAsset(arkaYol); AssetDatabase.ImportAsset(onYol);
+        foreach (var y in new[] { arkaYol, onYol }) { var im = AssetImporter.GetAtPath(y) as TextureImporter; if (im != null) SimgeAyari(im); }
+        var tArka = AssetDatabase.LoadAssetAtPath<Texture2D>(arkaYol);
+        var tOn = AssetDatabase.LoadAssetAtPath<Texture2D>(onYol);
+
+        foreach (string ad in new[] { "Legacy", "Round", "Adaptive" })
+        {
+            object deger = null;
+            var oz = tur.GetProperty(ad, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+            if (oz != null) deger = oz.GetValue(null);
+            else { var al = tur.GetField(ad, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static); if (al != null) deger = al.GetValue(null); }
+            var kind = deger as PlatformIconKind;
+            if (kind == null) continue;
+            var ikonlar = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind);
+            foreach (var pi in ikonlar)
+            {
+                if (ad == "Adaptive") pi.SetTextures(tArka, tOn);   // 0: arka plan, 1: ön plan
+                else pi.SetTexture(ikon);
+            }
+            PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, ikonlar);
+        }
+        Debug.Log("Orman Koşusu: Android simgeleri (Adaptive, Round, Legacy) ayarlandı.");
     }
 }

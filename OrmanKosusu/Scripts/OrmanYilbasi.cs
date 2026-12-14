@@ -296,7 +296,7 @@ public partial class OrmanOyunu
         GUILayout.Space(6 * k);
         string yz = SezonAviAdi + "   " + AlinanKademe + "/" + KADEME;
         var ds = YilbasiZamani ? new GUIStyle(dugme) { fontSize = Mathf.RoundToInt(st.fontSize * (1f + 0.04f * Mathf.Sin(Time.unscaledTime * 5f))) } : st;
-        if (GUILayout.Button(yz, Sigdir(ds, yz, satirGenislik - 40 * k), GUILayout.Height(58 * k))) { durum = Durum.SezonAvi; sezonKaydir = Vector2.zero; }
+        if (HizliDugmeL(yz, Sigdir(ds, yz, satirGenislik - 40 * k), GUILayout.Height(58 * k))) { durum = Durum.SezonAvi; sezonKaydir = Vector2.zero; }
     }
 
     Vector2 sezonKaydir;
@@ -306,6 +306,7 @@ public partial class OrmanOyunu
     {
         sezonKaydir = GUILayout.BeginScrollView(sezonKaydir, false, false, GUIStyle.none, GUI.skin.verticalScrollbar);
         sezonKaydir = SurukleKaydir(sezonKaydir);
+        kaydirmaAlani++;   // kodlar_87: parmakla kaydırılan listede düğme parmak kalkınca çalışır (kaydırırken yanlışlıkla basılmasın)
         float ic = w - 30 * k;
         var ad = new GUIStyle(yazi) { alignment = TextAnchor.MiddleLeft, fontSize = Mathf.RoundToInt(23 * k) };
         var kucuk = new GUIStyle(ad) { fontSize = Mathf.RoundToInt(17 * k), fontStyle = FontStyle.Normal, wordWrap = true };
@@ -368,7 +369,7 @@ public partial class OrmanOyunu
             else if (sahip) { yz = "SEÇ"; bst = ds; }
             else if (fiyat < 0) { yz = KADEME + ". BASAMAK"; bst = ys; GUI.enabled = false; }
             else { yz = fiyat + " PARA"; bst = ds; GUI.enabled = toplamPara >= fiyat; }
-            if (GUILayout.Button(yz, Sigdir(bst, yz, dg - 24 * k), GUILayout.Width(dg), GUILayout.Height(54 * k)))
+            if (HizliDugmeL(yz, Sigdir(bst, yz, dg - 24 * k), GUILayout.Width(dg), GUILayout.Height(54 * k)))
             {
                 if (sahip && secili == id) { PlayerPrefs.SetString("secili_dost", ""); PlayerPrefs.Save(); Cal(sSerit, 0.4f, 0.9f); }
                 else
@@ -381,6 +382,7 @@ public partial class OrmanOyunu
             GUILayout.EndHorizontal();
             GUILayout.Space(4 * k);
         }
+        kaydirmaAlani = Mathf.Max(0, kaydirmaAlani - 1);
         GUILayout.EndScrollView();
     }
 

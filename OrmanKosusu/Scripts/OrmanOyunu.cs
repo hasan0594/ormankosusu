@@ -2803,7 +2803,7 @@ public partial class OrmanOyunu : MonoBehaviour
                 GUI.Box(g, GUIContent.none, hap);
                 Kenarli(g, guc, Sigdir(yazi, guc, g.width - 30 * k), miknatis > 0 ? new Color(0.5f, 0.8f, 1f) : new Color(0.55f, 1f, 0.55f), KOYU, 2f * k);
             }
-            if (durum == Durum.Oyun && GUI.Button(new Rect(W / 2 - 38 * k, 12 * k, 76 * k, 62 * k), "II", durDugme)) durum = Durum.Duraklat;
+            if (durum == Durum.Oyun && HizliDugme(new Rect(W / 2 - 38 * k, 12 * k, 76 * k, 62 * k), "II", durDugme)) durum = Durum.Duraklat;
             if (Etapta)
             {
                 // bitişe ne kadar kaldığını gösteren çubuk
@@ -2880,7 +2880,7 @@ public partial class OrmanOyunu : MonoBehaviour
             KarakterSecici(k);
             KenarliSatir("Toplam para: " + toplamPara + (rekor > 0 ? "     Rekor: " + rekor : ""), yazi, SARI, KAHVE, 2f * k);
             GUILayout.Space(6 * k);
-            if (GUILayout.Button("OYNA", Sigdir(dugme, "OYNA", satirGenislik - 40 * k), GUILayout.Height(88 * k))) durum = Durum.EtapSecim;
+            if (HizliDugmeL("OYNA", Sigdir(dugme, "OYNA", satirGenislik - 40 * k), GUILayout.Height(88 * k))) durum = Durum.EtapSecim;
             GUILayout.EndArea();
             GUI.matrix = eskiMatris;
             if (olcekli) GUI.BeginGroup(guiAlan);
@@ -2916,9 +2916,9 @@ public partial class OrmanOyunu : MonoBehaviour
                 KarakterSecici(k);
                 GUILayout.BeginHorizontal();
                 float solG = (p.width - 60 * k) * 0.38f, sagG = (p.width - 48 * k) - solG - 8 * k;
-                if (GUILayout.Button("ETAPLAR", Sigdir(okDugme, "ETAPLAR", solG - 30 * k), GUILayout.Height(80 * k), GUILayout.Width(solG))) EtapSecimeGit();
+                if (HizliDugmeL("ETAPLAR", Sigdir(okDugme, "ETAPLAR", solG - 30 * k), GUILayout.Height(80 * k), GUILayout.Width(solG))) EtapSecimeGit();
                 string td = Etapta ? "TEKRAR DENE" : "TEKRAR OYNA";
-                if (GUILayout.Button(td, Sigdir(dugme, td, sagG - 36 * k), GUILayout.Height(80 * k)))
+                if (HizliDugmeL(td, Sigdir(dugme, td, sagG - 36 * k), GUILayout.Height(80 * k)))
                 { if (Etapta) EtapBaslat(etapNo); else Basla(); }
                 GUILayout.EndHorizontal();
                 GUILayout.EndArea();
@@ -2951,9 +2951,9 @@ public partial class OrmanOyunu : MonoBehaviour
                 GUILayout.FlexibleSpace();
                 GUILayout.BeginHorizontal();
                 float solG = (p.width - 60 * k) * 0.38f, sagG = (p.width - 48 * k) - solG - 8 * k;
-                if (GUILayout.Button("ETAPLAR", Sigdir(okDugme, "ETAPLAR", solG - 30 * k), GUILayout.Height(80 * k), GUILayout.Width(solG))) EtapSecimeGit();
+                if (HizliDugmeL("ETAPLAR", Sigdir(okDugme, "ETAPLAR", solG - 30 * k), GUILayout.Height(80 * k), GUILayout.Width(solG))) EtapSecimeGit();
                 string sd = etapNo + 1 < etaplar.Length ? "SONRAKİ ETAP" : "SONSUZ KOŞU";
-                if (GUILayout.Button(sd, Sigdir(dugme, sd, sagG - 36 * k), GUILayout.Height(80 * k)))
+                if (HizliDugmeL(sd, Sigdir(dugme, sd, sagG - 36 * k), GUILayout.Height(80 * k)))
                 { if (etapNo + 1 < etaplar.Length) EtapBaslat(etapNo + 1); else EtapBaslat(-1); }
                 GUILayout.EndHorizontal();
                 GUILayout.EndArea();
@@ -2967,7 +2967,7 @@ public partial class OrmanOyunu : MonoBehaviour
             GUILayout.BeginArea(new Rect(kucuk.x + 24 * k, kucuk.y + 20 * k, kucuk.width - 48 * k, kucuk.height - 40 * k));
             KenarliSatir("DURAKLATILDI", baslik, SARI, KAHVE, 3.5f * k);
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button("DEVAM ET", dugme, GUILayout.Height(90 * k))) durum = Durum.Oyun;
+            if (HizliDugmeL("DEVAM ET", dugme, GUILayout.Height(90 * k))) durum = Durum.Oyun;
             GUILayout.EndArea();
         }
         YeniHud(k, W, H);
@@ -3001,7 +3001,7 @@ public partial class OrmanOyunu : MonoBehaviour
             int sx = i % sutun, sy = i / sutun;
             var r = new Rect(p.x + ic + sx * (kg + 12 * k), alanY + sy * (kh + 12 * k), kg, kh);
             bool kilitli = i > acik && !etaplar[i].ozel;   // özel etap (Zirve) hep açık
-            if (GUI.Button(r, GUIContent.none, kilitli ? kartKilit : kart) && !kilitli) EtapBaslat(i);
+            if (HizliDugme(r, GUIContent.none, kilitli ? kartKilit : kart) && !kilitli) EtapBaslat(i);
             Kenarli(new Rect(r.x, r.y + kh * 0.02f, r.width, kh * 0.26f), (i + 1).ToString(), noSt, kilitli ? new Color(0.8f, 0.82f, 0.85f) : Color.white, KOYU, 2.5f * k);
             Kenarli(new Rect(r.x + 4 * k, r.y + kh * 0.28f, r.width - 8 * k, kh * 0.2f), etaplar[i].ad.ToUpper(), Sigdir(adSt, etaplar[i].ad.ToUpper(), r.width - 8 * k), Color.white, KOYU, 1.5f * k);
             Rect yr = new Rect(r.x, r.y + kh * 0.66f, r.width, kh * 0.3f);   // kodlar_75: yazılar üst üste binmesin
@@ -3012,19 +3012,19 @@ public partial class OrmanOyunu : MonoBehaviour
         }
         float by = p.y + p.height - altBosluk + 14 * k;
         float g1 = (p.width - ic * 2) * 0.32f, g2 = (p.width - ic * 2) * 0.65f;
-        if (GUI.Button(new Rect(p.x + ic, by, g1, 78 * k), "GERİ", Sigdir(okDugme, "GERİ", g1 - 30 * k))) durum = Durum.Menu;
-        if (GUI.Button(new Rect(p.x + ic + (p.width - ic * 2) * 0.35f, by, g2, 78 * k), "SONSUZ KOŞU", Sigdir(dugme, "SONSUZ KOŞU", g2 - 36 * k))) EtapBaslat(-1);
+        if (HizliDugme(new Rect(p.x + ic, by, g1, 78 * k), "GERİ", Sigdir(okDugme, "GERİ", g1 - 30 * k))) durum = Durum.Menu;
+        if (HizliDugme(new Rect(p.x + ic + (p.width - ic * 2) * 0.35f, by, g2, 78 * k), "SONSUZ KOŞU", Sigdir(dugme, "SONSUZ KOŞU", g2 - 36 * k))) EtapBaslat(-1);
     }
 
     void KarakterSecici(float k)
     {
         if (karakterListesi.Count < 2) return;
         GUILayout.BeginHorizontal();
-        if (GUILayout.Button("<", okDugme, GUILayout.Width(80 * k), GUILayout.Height(66 * k))) KarakterDegistir(-1);
+        if (HizliDugmeL("<", okDugme, GUILayout.Width(80 * k), GUILayout.Height(66 * k))) KarakterDegistir(-1);
         Rect r = GUILayoutUtility.GetRect(new GUIContent(KarakterAdi), yazi, GUILayout.Height(66 * k), GUILayout.ExpandWidth(true));
         var adStil = new GUIStyle(yazi) { fontSize = Mathf.RoundToInt(32 * k) };
         Kenarli(r, KarakterAdi, adStil, Color.white, KOYU, 2.5f * k);
-        if (GUILayout.Button(">", okDugme, GUILayout.Width(80 * k), GUILayout.Height(66 * k))) KarakterDegistir(1);
+        if (HizliDugmeL(">", okDugme, GUILayout.Width(80 * k), GUILayout.Height(66 * k))) KarakterDegistir(1);
         GUILayout.EndHorizontal();
         GUILayout.Space(8 * k);
     }
