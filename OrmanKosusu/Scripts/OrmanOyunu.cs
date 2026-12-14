@@ -2059,15 +2059,14 @@ public partial class OrmanOyunu : MonoBehaviour
         if (medineTebrik)
         {
             // sevinçle kolunu havaya kaldırıp sallar
-            KemikYonlendir(mSagKol, mSagDirsek, yukari * 1f + sag * 0.35f + ileri * 0.15f);
-            KemikYonlendir(mSagDirsek, mSagEl, yukari * 1f + sag * (0.15f + Mathf.Sin(t * 9f) * 0.45f) + ileri * 0.1f);
+            // kodlar_91: kol koddan oynatılmaz (Meshy iskeletinde kolu bozuyordu); kendi animasyonuyla durur
             if (mBasKemik != null) mBasKemik.rotation = Quaternion.AngleAxis(Mathf.Sin(t * 4f) * 6f, ileri) * mBasKemik.rotation;
             return;
         }
         if (ayar.medineKizmaVar) return;
         // üst kol öne ve biraz yukarı (Ali Baba'ya doğru), ön kol yukarı; işaret parmağı sallar gibi el sağa sola gider
-        KemikYonlendir(mSagKol, mSagDirsek, ileri * 0.8f + yukari * 0.15f + sag * 0.25f);
-        KemikYonlendir(mSagDirsek, mSagEl, ileri * 0.35f + yukari * 1f + sag * (Mathf.Sin(t * 10f) * 0.35f));
+        // kodlar_91: kol koddan oynatılmaz; kızgınlık baş sallamayla gösterilir.
+        // Kollu kızma için Karakter klasörüne MEDINE@Kizma.fbx (Meshy'den kızma animasyonu) konursa o oynatılır.
         if (mBasKemik != null) mBasKemik.rotation = Quaternion.AngleAxis(Mathf.Sin(t * 7f) * 12f, Vector3.up) * mBasKemik.rotation;
     }
 
