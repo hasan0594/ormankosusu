@@ -17,7 +17,7 @@ public partial class OrmanOyunu
     bool bolgeDuyuruldu;
     Transform bolgeKok;                                   // bölgenin raylar, halatlar, kuleler gibi sabit parçaları
 
-    bool MaceraUygun => !NehirTema && !DagEtabi && ogreticiAdim < 0;
+    bool MaceraUygun => !NehirTema && !DagEtabi && ogreticiAdim < 0 && !AliBabaBolumu;   // kodlar_92: özel bölümde boss/vagon/teleferik yok
     bool BolgedeMi(MaceraTur t) => bolgeTur == t && pz >= bolgeBas && pz <= bolgeSon;
     bool TeleferikteMi => BolgedeMi(MaceraTur.Teleferik);
     bool VagondaMi => BolgedeMi(MaceraTur.Vagon);

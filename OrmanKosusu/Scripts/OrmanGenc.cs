@@ -399,6 +399,7 @@ public partial class OrmanOyunu
     void XpEkle(int x)
     {
         if (x <= 0) return;
+        x *= OzelKat;   // kodlar_92: özel bölümde iki kat tecrübe
         int eski = OyuncuSeviyesi(Xp);
         PlayerPrefs.SetInt("xp", Xp + x);
         int yeni = OyuncuSeviyesi(Xp);

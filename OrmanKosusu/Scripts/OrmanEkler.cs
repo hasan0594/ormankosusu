@@ -659,7 +659,7 @@ public partial class OrmanOyunu
     void SapkaTak()
     {
         if (sapka != null) { Destroy(sapka.gameObject); sapka = null; pervane = null; }
-        if (!ekHazir || model == null) return;
+        if (!ekHazir || model == null || aliBabaOyuncu) return;   // kodlar_92: Ali Baba kendi şapkasıyla koşar
         if (!gercekKarakter) sapkaBas = null;
         string id = SeciliSapka;
         if (id == "sapka_yok") return;

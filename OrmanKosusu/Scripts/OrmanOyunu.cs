@@ -100,7 +100,7 @@ public partial class OrmanOyunu : MonoBehaviour
         if (Canli) BulutlariKur();
         EfektleriKur();
         EklerKur();
-        if (ayar.ormanciVar) OrmanciKur();
+        if (ayar.ormanciVar) { OrmanciKur(); KovalayanMedineKur(); }   // kodlar_92: özel bölümde kovalayan Medine
         if (ayar.medineVar) MedineKur();
         EtaplariHazirla();
         toplamPara = PlayerPrefs.GetInt("toplam_para", 0);
@@ -787,7 +787,7 @@ public partial class OrmanOyunu : MonoBehaviour
         if (karakterListesi.Count > 0 && ayar.karakterKontrol != null)
         {
             // Mixamo / Meshy'den gelen gerçek karakter
-            var k = Instantiate(karakterListesi[secili], model);
+            var k = Instantiate(aliBabaOyuncu ? ayar.ormanciModel : karakterListesi[secili], model);   // kodlar_92: özel bölümde koşan Ali Baba
             k.transform.localPosition = Vector3.zero;
             k.transform.localRotation = Quaternion.identity;
             PembeleriTemizle(k);
@@ -795,14 +795,14 @@ public partial class OrmanOyunu : MonoBehaviour
             anim = k.GetComponentInChildren<Animator>();
             if (anim == null) anim = k.AddComponent<Animator>();
             SapkaYeriniOlc(k, KemikBul(k, anim, HumanBodyBones.Head, "Head"));   // şapka başın tepesine otursun (bağlama pozunda ölçülür)
-            anim.runtimeAnimatorController = secili < kontrolListesi.Count && kontrolListesi[secili] != null ? kontrolListesi[secili] : ayar.karakterKontrol;
-            kaymaVar = secili < kaymaListesi.Count ? kaymaListesi[secili] : ayar.kaymaAnimasyonuVar;
+            anim.runtimeAnimatorController = aliBabaOyuncu ? ayar.ormanciKontrol : secili < kontrolListesi.Count && kontrolListesi[secili] != null ? kontrolListesi[secili] : ayar.karakterKontrol;
+            kaymaVar = aliBabaOyuncu ? false : secili < kaymaListesi.Count ? kaymaListesi[secili] : ayar.kaymaAnimasyonuVar;
             anim.applyRootMotion = false;
             anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             foreach (var r in k.GetComponentsInChildren<SkinnedMeshRenderer>(true)) r.updateWhenOffscreen = true;
             basKemigi = KemikBul(k, anim, HumanBodyBones.Head, "Head");
             boynKemigi = KemikBul(k, anim, HumanBodyBones.Neck, "Neck");
-            basAcisi = BasAcisiBul(KarakterAdi);
+            basAcisi = aliBabaOyuncu ? 0f : BasAcisiBul(KarakterAdi);
             gercekKarakter = true;
             pAyak = new AyakTutucu(k, anim, 1.8f, ayar.ayakYuksekligi);
             solBacak = Mafsal("SolBacak", Vector3.zero); sagBacak = Mafsal("SagBacak", Vector3.zero);
@@ -1181,6 +1181,7 @@ public partial class OrmanOyunu : MonoBehaviour
         for (int i = 0; i < parcalar.Count; i++) parcalar[i].position = new Vector3(0, 0, i * PARCA_BOY - PARCA_BOY);
         if (bitisKapisi != null) { Destroy(bitisKapisi); bitisKapisi = null; }
         etapParaMax = 0; bitisKuruldu = false;
+        TebrikcileriTemizle();
         EklerSifirla();
     }
 
@@ -1237,7 +1238,7 @@ public partial class OrmanOyunu : MonoBehaviour
             else { ormanciX = px + sahneYan * 2.5f; ormanciZ = pz + 8f; }
             ormanciDurum = OrmanciDurum.Yakaliyor;
             ormanci.gameObject.SetActive(true);
-            if (medine != null)
+            if (medine != null && !AliBabaBolumu)   // kodlar_92: özel bölümde kovalayan zaten Medine
             {
                 medineTebrik = false;
                 medineDurum = MedineDurum.Bekliyor; medineBasla = Time.time + 0.7f;
@@ -1250,13 +1251,13 @@ public partial class OrmanOyunu : MonoBehaviour
         KivilcimAt(new Vector3(px, py + 0.2f, pz + 0.3f), mToz, 10, 3f, 0.3f, false, 0.7f);
         if (!Etapta && Skor > rekor) { rekor = Skor; PlayerPrefs.SetInt("orman_rekor", rekor); }
         EklerBitir();
-        toplamPara += para;
+        toplamPara += para * OzelKat;
         PlayerPrefs.SetInt("toplam_para", toplamPara);
         PlayerPrefs.Save();
     }
 
     // para: 1 puan değerinde 5 skor; elma 5 para değerindedir
-    int Skor => (Mathf.FloorToInt(mesafe) + para * 5 + bonusPuan) * SkorCarpani;   // bonusPuan: kombo, kıl payı, takla, turbo
+    int Skor => (Mathf.FloorToInt(mesafe) + para * 5 + bonusPuan) * SkorCarpani * OzelKat;   // kodlar_92: özel bölümde iki kat   // bonusPuan: kombo, kıl payı, takla, turbo
 
     void Hareket(int yon)
     {
@@ -1312,6 +1313,7 @@ public partial class OrmanOyunu : MonoBehaviour
         HavaEfektleri(dt);
         OrmanciIlerlet(dt);
         MedineIlerlet(dt);
+        TebrikcileriIlerlet(dt);
         EklerIlerlet(dt);
     }
 
@@ -1423,7 +1425,7 @@ public partial class OrmanOyunu : MonoBehaviour
         public float gunesGuc = 1.15f, gunesAci = 42f, gokParlak = 1.25f, sisBas = 60f, sisSon = 260f;
         public bool cicek = true, mantar = true, kelebek = true, karli, gece, yaprak, kar, paketAgac = true, dag, nehir;
     }
-    class Etap { public string ad; public float uzunluk, hizBas, hizSon, yogunluk = 1f; public int hedefPara; public bool ayi, dere, kozalak, dag, nehir, ozel, final; public Tema tema; }
+    class Etap { public string ad; public float uzunluk, hizBas, hizSon, yogunluk = 1f; public int hedefPara; public bool ayi, dere, kozalak, dag, nehir, ozel, final, aliBaba; public Tema tema; }   // kodlar_92: aliBaba = özel bölüm
 
     Etap[] etaplar;
     int etapNo = -1;                 // -1: sonsuz koşu
@@ -1436,7 +1438,7 @@ public partial class OrmanOyunu : MonoBehaviour
     GameObject bitisKapisi;
     float bitisZ, etapBaslangic, etapBitisZaman, konfetiSayac, yaprakSayac, karSayac, bocekSayac;
     int etapParaMax, etapYildiz, etapBonus, toplamPara;
-    bool yeniEtapAcildi, bitisKuruldu;
+    bool yeniEtapAcildi, bitisKuruldu, ozelYeniAcildi;
 
     static Color R(float r, float g, float b) => new Color(r, g, b);
 
@@ -1515,6 +1517,7 @@ public partial class OrmanOyunu : MonoBehaviour
             new Etap { ad = "Büyük Kaçış",     uzunluk = 2200, hedefPara = 345, hizBas = 18, hizSon = 28, yogunluk = 0.7f, ayi = true, dere = true, kozalak = true, tema = gunBatimi, final = true },
             new Etap { ad = "Zirve",           uzunluk = 2000, hedefPara = 300, hizBas = 17, hizSon = 26, yogunluk = 0.72f, dag = true, ozel = true, tema = dag },
             new Etap { ad = "Coşkun Nehir",    uzunluk = 1600, hedefPara = 240, hizBas = 15, hizSon = 23, yogunluk = 0.82f, nehir = true, ozel = true, tema = nehir },
+            new Etap { ad = "Ali Baba'nın Kaçışı", uzunluk = 1600, hedefPara = 220, hizBas = 16, hizSon = 24, yogunluk = 0.82f, ayi = true, dere = true, kozalak = true, ozel = true, aliBaba = true, tema = gunBatimi },   // kodlar_92: ÖZEL BÖLÜM (OrmanOzel.cs)
         };
         if (Canli)
         {
@@ -1640,15 +1643,19 @@ public partial class OrmanOyunu : MonoBehaviour
     void EtapBaslat(int i)
     {
         etapNo = i;
-        PlayerPrefs.SetInt("son_etap", i); PlayerPrefs.Save();
+        if (!AliBabaBolumu) { PlayerPrefs.SetInt("son_etap", i); PlayerPrefs.Save(); }   // kodlar_92: özel bölüm kaldığın etabı değiştirmez
+        OzelKarakterAyarla();
         TemaUygula(Etapta ? AktifEtap.tema : SezonTemasi);   // sonsuz koşu mevsime göre
         Sifirla();
         DunyayiYenidenKur();
         Basla();
+        if (AliBabaBolumu) Duyur("ÖZEL BÖLÜM! ALİ BABA KAÇIYOR, HER ŞEY 2 KAT!", SARI);
     }
 
     void EtapSecimeGit()
     {
+        if (AliBabaBolumu) etapNo = KaldigiEtap;   // kodlar_92: özel bölümden çıkınca kaldığın etaba dön
+        OzelKarakterAyarla();
         Sifirla();
         durum = Durum.EtapSecim;
         OrmanciMenuyeKoy();
@@ -1661,14 +1668,17 @@ public partial class OrmanOyunu : MonoBehaviour
         float oran = para / (float)Mathf.Max(1, AktifEtap.hedefPara);
         etapYildiz = 1 + (oran >= 1.15f ? 1 : 0) + (oran >= 1.35f ? 1 : 0);   // hedefin 1,15 katı: 2 yıldız, 1,35 katı: 3 yıldız
         etapBonus = 20 + 10 * (etapNo + 1) + etapYildiz * 10;
-        toplamPara += para + etapBonus;
+        toplamPara += (para + etapBonus) * OzelKat;   // kodlar_92: özel bölümde iki kat
         PlayerPrefs.SetInt("toplam_para", toplamPara);
         if (etapYildiz > EtapYildizi(etapNo)) PlayerPrefs.SetInt("etap_yildiz_" + etapNo, etapYildiz);
-        yeniEtapAcildi = etapNo + 1 < etaplar.Length && AcikEtap < etapNo + 1;
+        bool ozelOnce = OzelBolumAcik;
+        yeniEtapAcildi = !AliBabaBolumu && etapNo + 1 < etaplar.Length && !etaplar[etapNo + 1].aliBaba && AcikEtap < etapNo + 1;
         if (yeniEtapAcildi) PlayerPrefs.SetInt("etap_acik", etapNo + 1);
         PlayerPrefs.Save();
+        ozelYeniAcildi = !ozelOnce && OzelBolumAcik;
         if (ormanci != null) ormanciDurum = OrmanciDurum.Gizli;   // Ali Baba yetişemedi
-        if (medine != null)
+        if (AliBabaBolumu) TebrikcileriGetir();   // kodlar_92: Hasan, Nezaket, Erhan tebrik eder
+        else if (medine != null)
         {
             medineTebrik = true;
             sahneYan = serit > 0 ? -1f : 1f;
@@ -1714,12 +1724,12 @@ public partial class OrmanOyunu : MonoBehaviour
     void EnterTusu()
     {
         if (durum == Durum.Menu) durum = Durum.EtapSecim;
-        else if (durum == Durum.EtapSecim) EtapBaslat(Mathf.Min(AcikEtap, etaplar.Length - 1));
+        else if (durum == Durum.EtapSecim) EtapBaslat(KaldigiEtap);
         else if (durum == Durum.Bitti) { if (Etapta) EtapBaslat(etapNo); else Basla(); }
         else if (durum == Durum.DevamSor) DevamEt();
         else if (durum == Durum.EtapBitti && Time.time - etapBitisZaman > 1.3f)
         {
-            if (etapNo + 1 < etaplar.Length) EtapBaslat(etapNo + 1); else EtapSecimeGit();
+            int sn = SonrakiEtap(); if (sn >= 0) EtapBaslat(sn); else EtapSecimeGit();
         }
     }
 
@@ -1931,6 +1941,7 @@ public partial class OrmanOyunu : MonoBehaviour
         {
             // gerçek karakter: kendi koşu / bekleme animasyonu
             oAnim.SetBool("Kosuyor", kosuyor);
+            if (kovalayanMedineAktif) oAnim.SetBool("Kiziyor", !kosuyor && durum == Durum.Bitti);   // kodlar_92: yakalayınca kızar
             oAnim.speed = kosuyor ? 1.15f : 1f;
             oModel.localPosition = Vector3.zero;
         }
@@ -2816,7 +2827,7 @@ public partial class OrmanOyunu : MonoBehaviour
             GUI.Box(paraKutu, GUIContent.none, hap);
             GUI.DrawTexture(new Rect(paraKutu.x + 12 * k, paraKutu.y + 9 * k, 44 * k, 44 * k), tParaIkon);
             bool hedefTamam = Etapta && para >= AktifEtap.hedefPara;
-            string paraYazi = Etapta ? para + "/" + AktifEtap.hedefPara : para.ToString();
+            string paraYazi = (Etapta ? para + "/" + AktifEtap.hedefPara : para.ToString()) + (AliBabaBolumu ? " x2" : "");
             Kenarli(new Rect(paraKutu.x + 60 * k, paraKutu.y, paraKutu.width - 80 * k, paraKutu.height), paraYazi,
                 Sigdir(sag, paraYazi, paraKutu.width - 80 * k), hedefTamam ? new Color(0.55f, 1f, 0.45f) : SARI, KAHVE, 2f * k);
 
@@ -2836,7 +2847,7 @@ public partial class OrmanOyunu : MonoBehaviour
                 GUI.Box(c, GUIContent.none, cubuk);
                 if (oran > 0.005f) DuzKutu(new Rect(c.x + 4 * k, c.y + 4 * k, (c.width - 8 * k) * oran, c.height - 8 * k), new Color(0.42f, 0.85f, 0.3f, 0.9f));
                 var cy = new GUIStyle(yazi) { fontSize = Mathf.RoundToInt(17 * k) };
-                Kenarli(c, "ETAP " + (etapNo + 1) + "   " + Mathf.FloorToInt(oran * 100) + "%", cy, Color.white, KOYU, 1.5f * k);
+                Kenarli(c, EtapBasligi + "   " + Mathf.FloorToInt(oran * 100) + "%", cy, Color.white, KOYU, 1.5f * k);
                 // mesafe bitti ama para eksik: uyarı; hedef tamamlanınca: kapı mesajı
                 var uy = new GUIStyle(yazi) { fontSize = Mathf.RoundToInt(34 * k) };
                 int eksik = AktifEtap.hedefPara - para;
@@ -2857,7 +2868,7 @@ public partial class OrmanOyunu : MonoBehaviour
                     var eski = GUI.color;
                     GUI.color = new Color(1, 1, 1, Mathf.Clamp01((2.6f - gec) * 2f));
                     var bb = new GUIStyle(baslik) { fontSize = Mathf.RoundToInt(64 * k) };
-                    Kenarli(new Rect(0, H * 0.28f, W, 80 * k), "ETAP " + (etapNo + 1), Sigdir(bb, "ETAP " + (etapNo + 1), W), Color.white, KOYU, 4.5f * k);   // kodlar_88: beyaz
+                    Kenarli(new Rect(0, H * 0.28f, W, 80 * k), EtapBasligi, Sigdir(bb, EtapBasligi, W), Color.white, KOYU, 4.5f * k);   // kodlar_88: beyaz
                     var ab = new GUIStyle(yazi) { fontSize = Mathf.RoundToInt(36 * k) };
                     Kenarli(new Rect(0, H * 0.28f + 78 * k, W, 50 * k), AktifEtap.ad.ToUpper(), Sigdir(ab, AktifEtap.ad.ToUpper(), W), Color.white, KOYU, 3.5f * k);
                     string hd = "HEDEF: " + AktifEtap.hedefPara + " PARA";
@@ -2912,6 +2923,7 @@ public partial class OrmanOyunu : MonoBehaviour
         else if (durum == Durum.Bitti)
         {
             MedineBalonu();
+            OzelBalonlar();   // kodlar_92
             bool yeniRekor = Skor >= rekor && Skor > 0;
             string ust = yeniRekor ? "YENİ REKOR!" : carpmaSebebi;
             if (Time.time - bittiZaman < 1.4f)
@@ -2929,7 +2941,7 @@ public partial class OrmanOyunu : MonoBehaviour
                 KenarliSatir("Skor: " + Skor, baslik, Color.white, KOYU, 3f * k);
                 if (Etapta)
                 {
-                    GUILayout.Label("ETAP " + (etapNo + 1) + ": " + AktifEtap.ad + "\n%" + Mathf.FloorToInt(Mathf.Clamp01(mesafe / AktifEtap.uzunluk) * 100) + " tamamlandı, para: " + para + "/" + AktifEtap.hedefPara, yazi);
+                    GUILayout.Label(EtapBasligi + ": " + AktifEtap.ad + "\n%" + Mathf.FloorToInt(Mathf.Clamp01(mesafe / AktifEtap.uzunluk) * 100) + " tamamlandı, para: " + para + "/" + AktifEtap.hedefPara, yazi);
                 }
                 else
                 {
@@ -2937,7 +2949,7 @@ public partial class OrmanOyunu : MonoBehaviour
                     KenarliSatir("Rekor: " + rekor, yazi, SARI, KAHVE, 2f * k);
                 }
                 GUILayout.FlexibleSpace();
-                KarakterSecici(k);
+                if (!AliBabaBolumu) KarakterSecici(k);   // kodlar_92: özel bölümde koşan hep Ali Baba
                 GUILayout.BeginHorizontal();
                 float solG = (p.width - 60 * k) * 0.38f, sagG = (p.width - 48 * k) - solG - 8 * k;
                 if (HizliDugmeL("ETAPLAR", Sigdir(okDugme, "ETAPLAR", solG - 30 * k), GUILayout.Height(80 * k), GUILayout.Width(solG))) EtapSecimeGit();
@@ -2953,6 +2965,7 @@ public partial class OrmanOyunu : MonoBehaviour
         else if (durum == Durum.EtapBitti)
         {
             MedineBalonu();
+            OzelBalonlar();   // kodlar_92
             float gec = Time.time - etapBitisZaman;
             if (gec < 1.3f)
             {
@@ -2965,20 +2978,21 @@ public partial class OrmanOyunu : MonoBehaviour
                 GUI.Box(p, GUIContent.none, kutu);
                 satirGenislik = p.width - 48 * k;
                 GUILayout.BeginArea(new Rect(p.x + 24 * k, p.y + 18 * k, p.width - 48 * k, p.height - 36 * k));
-                KenarliSatir("ETAP " + (etapNo + 1) + " TAMAMLANDI!", ziplayanBaslik, SARI, KAHVE, 3.5f * k);
+                KenarliSatir(EtapBasligi + " TAMAMLANDI!", ziplayanBaslik, SARI, KAHVE, 3.5f * k);
                 KenarliSatir(AktifEtap.ad, yazi, Color.white, KOYU, 2f * k);
                 Rect yr = GUILayoutUtility.GetRect(p.width - 48 * k, 92 * k);
                 YildizlariCiz(yr, etapYildiz, 84 * k, etapBitisZaman + 1.5f);
-                GUILayout.Label(para + " para topladın   +" + etapBonus + " bonus para", yazi);
+                GUILayout.Label(para + " para topladın   +" + etapBonus + " bonus para" + (AliBabaBolumu ? "\nÖZEL BÖLÜM: hepsi 2 KAT! (+" + (para + etapBonus) * 2 + ")" : ""), yazi);
                 KenarliSatir("Toplam para: " + toplamPara, yazi, SARI, KAHVE, 2f * k);
                 if (yeniEtapAcildi) KenarliSatir("Yeni etap açıldı: " + etaplar[etapNo + 1].ad + "!", yazi, new Color(0.6f, 1f, 0.6f), KOYU, 2f * k);
+                if (ozelYeniAcildi) KenarliSatir("ÖZEL BÖLÜM AÇILDI: ALİ BABA'NIN KAÇIŞI!", yazi, SARI, KAHVE, 2f * k);
                 GUILayout.FlexibleSpace();
                 GUILayout.BeginHorizontal();
                 float solG = (p.width - 60 * k) * 0.38f, sagG = (p.width - 48 * k) - solG - 8 * k;
                 if (HizliDugmeL("ETAPLAR", Sigdir(okDugme, "ETAPLAR", solG - 30 * k), GUILayout.Height(80 * k), GUILayout.Width(solG))) EtapSecimeGit();
-                string sd = etapNo + 1 < etaplar.Length ? "SONRAKİ ETAP" : "SONSUZ KOŞU";
-                if (HizliDugmeL(sd, Sigdir(dugme, sd, sagG - 36 * k), GUILayout.Height(80 * k)))
-                { if (etapNo + 1 < etaplar.Length) EtapBaslat(etapNo + 1); else EtapBaslat(-1); }
+                int sonraki = SonrakiEtap();
+                string sd = AliBabaBolumu ? "KALDIĞIN ETAP" : sonraki >= 0 ? "SONRAKİ ETAP" : "SONSUZ KOŞU";
+                if (HizliDugmeL(sd, Sigdir(dugme, sd, sagG - 36 * k), GUILayout.Height(80 * k))) EtapBaslat(sonraki);
                 GUILayout.EndHorizontal();
                 GUILayout.EndArea();
             }
@@ -3024,14 +3038,14 @@ public partial class OrmanOyunu : MonoBehaviour
         {
             int sx = i % sutun, sy = i / sutun;
             var r = new Rect(p.x + ic + sx * (kg + 12 * k), alanY + sy * (kh + 12 * k), kg, kh);
-            bool kilitli = i > acik && !etaplar[i].ozel;   // özel etap (Zirve) hep açık
+            bool kilitli = etaplar[i].aliBaba ? !OzelBolumAcik : i > acik && !etaplar[i].ozel;   // özel etap (Zirve) hep açık; Ali Baba bölümü 5 etaptan sonra
             if (HizliDugme(r, GUIContent.none, kilitli ? kartKilit : kart) && !kilitli) EtapBaslat(i);
             Kenarli(new Rect(r.x, r.y + kh * 0.02f, r.width, kh * 0.26f), (i + 1).ToString(), noSt, kilitli ? new Color(0.8f, 0.82f, 0.85f) : Color.white, KOYU, 2.5f * k);
             Kenarli(new Rect(r.x + 4 * k, r.y + kh * 0.28f, r.width - 8 * k, kh * 0.2f), etaplar[i].ad.ToUpper(), Sigdir(adSt, etaplar[i].ad.ToUpper(), r.width - 8 * k), Color.white, KOYU, 1.5f * k);
             Rect yr = new Rect(r.x, r.y + kh * 0.66f, r.width, kh * 0.3f);   // kodlar_75: yazılar üst üste binmesin
             var hs = new GUIStyle(adSt) { fontSize = Mathf.RoundToInt(14 * k), fontStyle = FontStyle.Normal };
-            Kenarli(new Rect(r.x, r.y + kh * 0.49f, r.width, kh * 0.16f), "hedef " + etaplar[i].hedefPara + " para", hs, SARI, KAHVE, 1f * k);
-            if (kilitli) Kenarli(yr, "KİLİTLİ", adSt, new Color(0.85f, 0.87f, 0.9f), KOYU, 1.5f * k);
+            Kenarli(new Rect(r.x, r.y + kh * 0.49f, r.width, kh * 0.16f), etaplar[i].aliBaba ? "ÖZEL BÖLÜM  2 KAT" : "hedef " + etaplar[i].hedefPara + " para", hs, SARI, KAHVE, 1f * k);
+            if (kilitli) Kenarli(yr, etaplar[i].aliBaba ? OZEL_ACILMA + " ETABI BİTİR" : "KİLİTLİ", Sigdir(adSt, OZEL_ACILMA + " ETABI BİTİR", r.width - 8 * k), new Color(0.85f, 0.87f, 0.9f), KOYU, 1.5f * k);
             else YildizlariCiz(yr, EtapYildizi(i), Mathf.Min(kh * 0.26f, kg * 0.26f));
         }
         float by = p.y + p.height - altBosluk + 14 * k;
