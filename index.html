@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orman Koşusu – İndir</title>
+<meta name="description" content="Orman Koşusu oyununu telefona (Android) veya bilgisayara (Windows) indirin.">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#10301a;min-height:100vh;
+    background:linear-gradient(180deg,#7fd4ff 0%,#bdeaff 38%,#9be37a 38%,#4caf50 100%);}
+  .w{max-width:760px;margin:0 auto;padding:28px 16px 40px}
+  h1{margin:0;text-align:center;font-size:clamp(2.2rem,8vw,3.6rem);color:#fff;letter-spacing:1px;
+    text-shadow:0 3px 0 #1b5e20,0 6px 14px rgba(0,0,0,.35)}
+  .sub{text-align:center;color:#0d3b66;font-weight:700;margin:6px 0 4px;font-size:1.1rem}
+  .trees{text-align:center;font-size:2.4rem;letter-spacing:6px;margin:6px 0 18px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  .c{background:#fff;border-radius:20px;padding:20px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:12px;border:4px solid transparent}
+  .c.on{border-color:#ffb300;transform:scale(1.02)}
+  .c h2{margin:0;font-size:1.4rem;display:flex;align-items:center;gap:10px}
+  .c .ic{font-size:2.2rem}
+  .tag{display:none;background:#ffb300;color:#3e2700;font-weight:800;font-size:.8rem;padding:3px 10px;border-radius:99px;align-self:flex-start}
+  .c.on .tag{display:inline-block}
+  .btn{display:block;text-align:center;text-decoration:none;font-weight:800;font-size:1.2rem;color:#fff;padding:16px;border-radius:14px}
+  .and{background:linear-gradient(180deg,#43a047,#2e7d32);box-shadow:0 4px 0 #1b5e20}
+  .win{background:linear-gradient(180deg,#1e88e5,#1565c0);box-shadow:0 4px 0 #0d47a1}
+  .btn:active{transform:translateY(3px);box-shadow:none}
+  ol{margin:0;padding-left:20px;font-size:.95rem;line-height:1.5}
+  .note{font-size:.85rem;color:#555}
+  .ios{display:none;margin:0 0 16px;background:#fff3cd;border:2px solid #ffb300;border-radius:14px;padding:12px 14px;font-weight:600}
+  .ft{text-align:center;margin-top:22px;color:#fff;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.4);font-size:.9rem}
+  .ft a{color:#fff}
+</style>
+</head>
+<body>
+<div class="w">
+  <h1>ORMAN KOŞUSU</h1>
+  <div class="sub">Ormanda koş, engellerden kaç, Ali Baba'ya yakalanma!</div>
+  <div class="trees">🌲🦌🌲🐻🌲</div>
+
+  <div class="ios" id="ios">📱 Oyun şimdilik iPhone'da çalışmıyor. Android telefona ya da Windows bilgisayara kurabilirsiniz.</div>
+
+  <div class="cards">
+    <div class="c" id="cA">
+      <span class="tag">Sizin cihazınız için</span>
+      <h2><span class="ic">📱</span>Telefon (Android)</h2>
+      <a class="btn and" href="https://github.com/hasan0594/ormankosusu/releases/latest/download/OrmanKosusu.apk">⬇ Telefona indir (APK)</a>
+      <ol>
+        <li>Düğmeye dokunun, <b>OrmanKosusu.apk</b> iner (yaklaşık 117 MB, Wi-Fi önerilir).</li>
+        <li>Bildirimden ya da <b>Dosyalar → İndirilenler</b>'den açın.</li>
+        <li>"Bilinmeyen uygulamalar" izni sorulursa <b>İzin ver</b>, sonra <b>Yükle</b>.</li>
+        <li>Play Protect uyarırsa <b>Yine de yükle</b>.</li>
+      </ol>
+      <div class="note">Yeni sürümler oyunun içindeki <b>GÜNCELLE</b> ile gelir.</div>
+    </div>
+
+    <div class="c" id="cW">
+      <span class="tag">Sizin cihazınız için</span>
+      <h2><span class="ic">💻</span>Bilgisayar (Windows)</h2>
+      <a class="btn win" href="https://github.com/hasan0594/ormankosusu/releases/latest/download/OrmanKosusu_Windows.zip">⬇ Bilgisayara indir (ZIP)</a>
+      <ol>
+        <li>Düğmeye basın, <b>OrmanKosusu_Windows.zip</b> iner.</li>
+        <li>Zip'e sağ tıklayın → <b>Tümünü ayıkla</b>.</li>
+        <li>Açılan klasörde <b>OrmanKosusu.exe</b>'ye çift tıklayın.</li>
+        <li>"Windows bilgisayarınızı korudu" çıkarsa <b>Ek bilgi → Yine de çalıştır</b>.</li>
+      </ol>
+      <div class="note">Klasörün tamamı gerekir; yalnız exe'yi kopyalamayın.</div>
+    </div>
+  </div>
+
+  <div class="ft">Tüm sürümler: <a href="https://github.com/hasan0594/ormankosusu/releases">GitHub sürümler sayfası</a></div>
+</div>
+<script>
+  var u = navigator.userAgent || "";
+  if (/android/i.test(u)) document.getElementById("cA").classList.add("on");
+  else if (/iphone|ipad|ipod/i.test(u) || (/macintosh/i.test(u) && "ontouchend" in document)) document.getElementById("ios").style.display = "block";
+  else if (/windows/i.test(u)) document.getElementById("cW").classList.add("on");
+</script>
+</body>
+</html>
